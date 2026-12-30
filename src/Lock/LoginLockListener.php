@@ -36,7 +36,8 @@ readonly class LoginLockListener
         $user = $this->passwordUser($event->getPassport());
 
         if (null !== $user && null !== $this->lock->lockedUntil($user)) {
-            throw new CustomUserMessageAccountStatusException($this->translator->trans('hg_user.security.error_locked', ['%minutes%' => $this->lock->getLockMinutes($user)]));
+            // '%locked%' tells a login page or an AJAX handler that the text is about the lock
+            throw new CustomUserMessageAccountStatusException($this->translator->trans('hg_user.security.error_locked', ['%minutes%' => $this->lock->getLockMinutes($user)]), ['%locked%' => '1']);
         }
     }
 

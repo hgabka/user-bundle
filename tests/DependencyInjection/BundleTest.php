@@ -2,6 +2,7 @@
 
 namespace Hgabka\UserBundle\Tests\DependencyInjection;
 
+use Hgabka\UserBundle\Email\UserPasswordResetEmailTemplateType;
 use Hgabka\UserBundle\HgabkaUserBundle;
 use Hgabka\UserBundle\Model\UserManager;
 use Hgabka\UserBundle\Security\PasswordPolicy;
@@ -38,6 +39,17 @@ class BundleTest extends TestCase
         $container = $this->load(['password' => ['min_length' => 9, 'require_uppercase' => true, 'require_special' => true, 'special_characters' => '!?']]);
 
         $this->assertSame([9, false, true, false, true, '!?'], $container->getDefinition(PasswordPolicy::class)->getArguments());
+    }
+
+    public function testTheResetEmailIsOfferedOnlyWithThePasswordReset(): void
+    {
+        foreach ([[[], true], [['reset' => ['enabled' => false]], false]] as [$config, $expected]) {
+            $container = $this->container();
+            $container->setParameter('kernel.bundles', ['HgabkaEmailBundle' => 'x']);
+            new HgabkaUserBundle()->getContainerExtension()->load([$config], $container);
+
+            $this->assertSame($expected, $container->hasDefinition(UserPasswordResetEmailTemplateType::class));
+        }
     }
 
     public function testEveryCommandIsRegistered(): void

@@ -169,7 +169,8 @@ class HgabkaUserBundle extends AbstractBundle
 
         $bundles = $builder->hasParameter('kernel.bundles') ? (array) $builder->getParameter('kernel.bundles') : [];
 
-        if (isset($bundles['HgabkaEmailBundle'])) {
+        // without the password reset there is no e-mail to offer in the template admin
+        if (isset($bundles['HgabkaEmailBundle']) && $config['reset']['enabled']) {
             $services->set(UserPasswordResetEmailTemplateType::class)->autowire()->autoconfigure();
             $services->set(EmailBundleResetNotifier::class)->autowire();
             $services->alias(ResetNotifierInterface::class, EmailBundleResetNotifier::class);

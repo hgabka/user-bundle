@@ -145,6 +145,7 @@ hgabka_user:
 - Azokra a felhasználókra hat, akik megvalósítják a `LoginLockUserInterface`-t (az `AbstractAdminUser` igen; más entity a `LoginLockTrait`-et veheti fel, és a `getId()`-nek meg kell lennie). Migráció kell. A feloldás gomb és a jelszó-visszaállítás általi feloldás csak a bundle admin felhasználóira vonatkozik; más felhasználónál a `LoginLock::unlock()` hívható.
 - A zár magától lejár. Feloldja a sikeres jelszó-visszaállítás, egy új ideiglenes jelszó, vagy a felhasználó-admin listájának „Feloldás” gombja.
 - A belépőoldalnak a hiba szövegét kell kiírnia (`{{ error.messageKey|trans(error.messageData, 'security') }}`); fix „hibás adatok” szöveg mellett a zárolás (és a lejárt ideiglenes jelszó) oka nem látszik.
+- A zárolás kivételének `messageData`-jában `%locked%` van: ebből tudja a saját belépőoldal vagy AJAX-kezelő, hogy a kész szöveg a zárolásról szól.
 - Csak a jelszavas belépés számít. A zárolás és a feloldás a `hgabka/logger-bundle` akció-naplójába kerül.
 - Aki ismeri valaki felhasználónevét, szándékos rossz jelszavakkal zárolhatja; ha ez nem elfogadható, `max_attempts: 0` mellett a Symfony `login_throttling` beállítása (felhasználónév + IP) használható.
 
@@ -231,6 +232,11 @@ composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
+
+## 8.3.1
+
+- A zárolás hibája jelzi magát (`%locked%` a `messageData`-ban).
+- Kikapcsolt jelszó-visszaállításnál (`reset.enabled: false`) az e-mail sablontípus nem jelenik meg.
 
 ## 8.3.0
 
