@@ -80,6 +80,28 @@ class UserAdminGuardTest extends TestCase
         self::assertFalse($this->guard($this->user(1, ['ROLE_ADMIN']))->canManage($target));
     }
 
+    public function testOnlySuperAdminsSeeTheSuperAdminsInTheList(): void
+    {
+        $users = [$this->user(1, ['ROLE_ADMIN']), $this->user(2, ['ROLE_SUPER_ADMIN']), $this->user(3, ['ROLE_KING'])];
+
+        self::assertSame([2, 3], $this->guard($users[0], $users)->hiddenUserIds());
+        self::assertSame([], $this->guard($users[1], $users)->hiddenUserIds());
+        self::assertSame([], $this->guard($users[2], $users)->hiddenUserIds());
+    }
+
+    public function testNobodySwitchesOffThemselvesTheLastSuperAdminOrWhoHasMore(): void
+    {
+        $admin = $this->user(1, ['ROLE_ADMIN']);
+        $super = $this->user(2, ['ROLE_SUPER_ADMIN']);
+        $other = $this->user(3, ['ROLE_ADMIN']);
+
+        $guard = $this->guard($admin, [$admin, $super, $other]);
+        self::assertTrue($guard->canToggle($other));
+        self::assertFalse($guard->canToggle($admin));
+        self::assertFalse($guard->canToggle($super));
+        self::assertFalse($this->guard($super, [$super])->canToggle($super));
+    }
+
     public function testTheLastSuperAdminAndOneselfCannotBeDeleted(): void
     {
         $self = $this->user(1, ['ROLE_SUPER_ADMIN']);

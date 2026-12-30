@@ -29,8 +29,12 @@ hg_user:
             generate: 'Jelszó generálása'
         locked_until: 'Zárolva %time%-ig'
         unlock: 'Feloldás'
+        activate: 'Aktiválás'
+        deactivate: 'Letiltás'
         flash:
             unlocked: '%username% zárolása feloldva.'
+            activated: '%username% aktiválva.'
+            deactivated: '%username% letiltva.'
         error:
             username_taken: 'Ez a felhasználónév már foglalt.'
             email_taken: 'Ezzel az e-mail címmel már van felhasználó.'

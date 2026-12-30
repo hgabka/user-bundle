@@ -29,8 +29,12 @@ hg_user:
             generate: 'Passwort erzeugen'
         locked_until: 'Gesperrt bis %time%'
         unlock: 'Entsperren'
+        activate: 'Aktivieren'
+        deactivate: 'Deaktivieren'
         flash:
             unlocked: '%username% wurde entsperrt.'
+            activated: '%username% wurde aktiviert.'
+            deactivated: '%username% wurde deaktiviert.'
         error:
             username_taken: 'Dieser Benutzername ist bereits vergeben.'
             email_taken: 'Mit dieser E-Mail-Adresse gibt es bereits einen Benutzer.'

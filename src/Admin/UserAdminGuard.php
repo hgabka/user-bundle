@@ -23,6 +23,7 @@ readonly class UserAdminGuard
      * @param array<string, list<string>> $hierarchy       security.role_hierarchy
      * @param list<string>                $assignableRoles empty: the roles of the hierarchy
      * @param array<string, list<string>> $roleAssignment  role of the current user => the roles they may give; wins over the two above
+     * @param bool                        $hideSuperAdmins whether only super admins see the super admins in the list
      */
     public function __construct(
         private AuthorizationCheckerInterface $authorizationChecker,
@@ -32,6 +33,7 @@ readonly class UserAdminGuard
         private array $hierarchy,
         private array $assignableRoles = [],
         private array $roleAssignment = [],
+        private bool $hideSuperAdmins = true,
     ) {
     }
 
@@ -97,6 +99,25 @@ readonly class UserAdminGuard
     }
 
     /**
+     * @return list<int> the users the current one is not to see in the list
+     */
+    public function hiddenUserIds(): array
+    {
+        if (!$this->hideSuperAdmins || $this->authorizationChecker->isGranted(self::SUPER_ADMIN)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($this->userManager->findUsers() as $user) {
+            if ($user instanceof AbstractUser && null !== $user->getId() && $this->isSuperAdmin($user)) {
+                $ids[] = $user->getId();
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
      * Whether nobody else could log in as a super admin without this user.
      */
     public function isLastSuperAdmin(AbstractUser $target): bool
@@ -115,6 +136,14 @@ readonly class UserAdminGuard
     }
 
     public function canDelete(AbstractUser $target): bool
+    {
+        return $this->canManage($target) && !$this->isSelf($target) && !$this->isLastSuperAdmin($target);
+    }
+
+    /**
+     * Whether the current user may switch the other one off (or on again).
+     */
+    public function canToggle(AbstractUser $target): bool
     {
         return $this->canManage($target) && !$this->isSelf($target) && !$this->isLastSuperAdmin($target);
     }

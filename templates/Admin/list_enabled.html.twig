@@ -1,0 +1,15 @@
+{% extends '@SonataAdmin/CRUD/base_list_field.html.twig' %}
+{% block field %}
+    <span class="label label-{{ object.enabled ? 'success' : 'danger' }}">{{ (object.enabled ? 'label_type_yes' : 'label_type_no')|trans({}, 'SonataAdminBundle') }}</span>
+    {% if admin.canToggle(object) %}
+        <form method="post" action="{{ admin.generateObjectUrl('toggle', object) }}" style="display:inline">
+            <input type="hidden" name="_token" value="{{ csrf_token('hg_user_toggle') }}">
+            {# what is asked for, so that a second click does not turn it back #}
+            <input type="hidden" name="enabled" value="{{ object.enabled ? '0' : '1' }}">
+            <button type="submit" class="btn btn-xs btn-default">
+                <i class="fas fa-{{ object.enabled ? 'ban' : 'check' }}" aria-hidden="true"></i>
+                {{ (object.enabled ? 'hg_user.admin.deactivate' : 'hg_user.admin.activate')|trans({}, 'messages') }}
+            </button>
+        </form>
+    {% endif %}
+{% endblock %}

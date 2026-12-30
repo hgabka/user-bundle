@@ -15,8 +15,10 @@ use Sonata\AdminBundle\Admin\AbstractAdmin;
 use Sonata\AdminBundle\Datagrid\DatagridInterface;
 use Sonata\AdminBundle\Datagrid\DatagridMapper;
 use Sonata\AdminBundle\Datagrid\ListMapper;
+use Sonata\AdminBundle\Datagrid\ProxyQueryInterface;
 use Sonata\AdminBundle\Form\FormMapper;
 use Sonata\AdminBundle\Route\RouteCollectionInterface;
+use Sonata\DoctrineORMAdminBundle\Datagrid\ProxyQueryInterface as DoctrineProxyQueryInterface;
 use Sonata\DoctrineORMAdminBundle\Filter\BooleanFilter;
 use Sonata\DoctrineORMAdminBundle\Filter\StringFilter;
 use Symfony\Component\Form\CallbackTransformer;
@@ -77,6 +79,11 @@ class UserAdmin extends AbstractAdmin
         return $this->loginLock->lockedUntil($user);
     }
 
+    public function canToggle(AbstractUser $user): bool
+    {
+        return $this->hasAccess('edit', $user) && $this->guard->canToggle($user);
+    }
+
     #[Required]
     public function setUrlGenerator(UrlGeneratorInterface $urlGenerator): void
     {
@@ -117,11 +124,27 @@ class UserAdmin extends AbstractAdmin
     }
 
     #[Override]
+    protected function configureQuery(ProxyQueryInterface $query): ProxyQueryInterface
+    {
+        $query = parent::configureQuery($query);
+        $hidden = $this->guard->hiddenUserIds();
+        if ([] !== $hidden && $query instanceof DoctrineProxyQueryInterface) {
+            $builder = $query->getQueryBuilder();
+            $builder
+                ->andWhere($builder->expr()->notIn(current($builder->getRootAliases()) . '.id', ':hg_user_hidden'))
+                ->setParameter('hg_user_hidden', $hidden);
+        }
+
+        return $query;
+    }
+
+    #[Override]
     protected function configureRoutes(RouteCollectionInterface $collection): void
     {
         // no export: the file would have the password hashes
         $collection->clearExcept(['list', 'create', 'edit', 'delete']);
         $collection->add('unlock', $this->getRouterIdParameter() . '/unlock', [], ['_method' => 'POST']);
+        $collection->add('toggle', $this->getRouterIdParameter() . '/toggle', [], ['_method' => 'POST']);
     }
 
     #[Override]
@@ -153,7 +176,7 @@ class UserAdmin extends AbstractAdmin
         }
         $list
             ->add('roles', null, ['label' => 'hg_user.admin.field.roles', 'sortable' => false, 'template' => '@HgabkaUser/Admin/list_roles.html.twig'])
-            ->add('enabled', 'boolean', ['label' => 'hg_user.admin.field.enabled']);
+            ->add('enabled', 'boolean', ['label' => 'hg_user.admin.field.enabled', 'template' => '@HgabkaUser/Admin/list_enabled.html.twig']);
         if (is_a($class, LastLoginUserInterface::class, true)) {
             $list->add('lastLogin', null, ['label' => 'hg_user.admin.field.last_login', 'template' => '@HgabkaUser/Admin/list_last_login.html.twig']);
         }

@@ -184,7 +184,12 @@ hgabka_user:
         group: hg_user.admin.group # az oldalsó menü csoportja
         assignable_roles: []       # üres: a role_hierarchy szerepei
         role_assignment: {}        # ki mit oszthat ki (lásd lent)
+        hide_super_admins: true    # a superadminokat a listában csak superadmin látja
 ```
+
+A listában a felhasználók egy gombbal aktiválhatók és letilthatók; ehhez ugyanaz kell, mint a szerkesztésükhöz, saját magát pedig senki nem tilthatja le.
+
+A `hide_super_admins` a lista (és a szűrés) sorait rejti el: superadminnak az számít, akinek a szerepkörei a `ROLE_SUPER_ADMIN`-t a hierarchián keresztül elérik (pl. egy fölötte álló `ROLE_KING` is). A szerkesztésüket a jogosultsági szabályok e beállítástól függetlenül is tiltják.
 
 ### Ki milyen szerepkört oszthat ki
 
@@ -232,6 +237,11 @@ composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
+
+## 8.3.2
+
+- A felhasználó-admin listájából a felhasználó aktiválható és letiltható (szerkesztési joggal; saját magát és az utolsó fő adminisztrátort senki nem tilthatja le).
+- A felhasználó-admin listájában a superadminokat csak superadmin látja. **Alapból bekapcsolva**; kikapcsolás: `user_admin.hide_super_admins: false`.
 
 ## 8.3.1
 

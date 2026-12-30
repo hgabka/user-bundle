@@ -58,6 +58,7 @@ class HgabkaUserBundle extends AbstractBundle
                         ->booleanNode('enabled')->defaultTrue()->info('false: the project has a user admin of its own')->end()
                         ->scalarNode('class')->defaultValue(UserAdmin::class)->info('A child of the admin of the bundle')->end()
                         ->scalarNode('group')->defaultValue('hg_user.admin.group')->info('The group of the sidebar menu')->end()
+                        ->booleanNode('hide_super_admins')->defaultTrue()->info('Only super admins see the super admins in the list')->end()
                         ->arrayNode('role_assignment')
                             ->info('Who may give what: role of the current user => roles. Set: it wins over assignable_roles; with one role only there is no choice')
                             ->useAttributeAsKey('role')
@@ -229,7 +230,8 @@ class HgabkaUserBundle extends AbstractBundle
             ->arg('$roleHierarchy', service('security.role_hierarchy'))
             ->arg('$hierarchy', '%security.role_hierarchy.roles%')
             ->arg('$assignableRoles', $config['user_admin']['assignable_roles'])
-            ->arg('$roleAssignment', $config['user_admin']['role_assignment']);
+            ->arg('$roleAssignment', $config['user_admin']['role_assignment'])
+            ->arg('$hideSuperAdmins', $config['user_admin']['hide_super_admins']);
         $services->set('hgabka_user.admin.security_handler', UserAdminSecurityHandler::class)
             ->args([service('sonata.admin.security.handler'), service(UserAdminGuard::class)]);
         $services->set(UserAdminController::class)->autowire()->autoconfigure()->tag('controller.service_arguments');
