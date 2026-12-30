@@ -1,0 +1,154 @@
+{
+    "name": "hgabka/user-bundle",
+    "type": "symfony-bundle",
+    "description": "Users of the admin: the base entity, login and the console commands",
+    "keywords": [
+        "user",
+        "admin",
+        "security",
+        "symfony"
+    ],
+    "homepage": "https://github.com/hgabka/user-bundle",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Gabe",
+            "email": "hgabka@gmail.com",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "doctrine/dbal": "^4.0",
+        "doctrine/orm": "^3.0",
+        "hgabka/utils-bundle": "^8.22",
+        "symfony/console": "^7.3|^8.0",
+        "symfony/form": "^7.3|^8.0",
+        "symfony/framework-bundle": "^7.3|^8.0",
+        "symfony/password-hasher": "^7.3|^8.0",
+        "symfony/security-bundle": "^7.3|^8.0",
+        "symfony/translation-contracts": "^3.0",
+        "symfony/twig-bundle": "^7.3|^8.0"
+    },
+    "require-dev": {
+        "hgabka/acl-bundle": "^8.0",
+        "symfony/security-acl": "^7.1|^8.0",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-doctrine": "^2.1",
+        "phpunit/phpunit": "^11.0|^12.0|^13.0",
+        "symfony/translation": "^7.3|^8.0",
+        "symfony/yaml": "^7.3|^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hgabka\\UserBundle\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Hgabka\\UserBundle\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-master": "8.x-dev",
+            "dev-v8": "8.x-dev"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": false,
+            "symfony/runtime": false
+        }
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/utils-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/doctrine-translatable-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/acl-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/logger-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/node-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/media-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/settings-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/seo-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/email-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/simple-content-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/i18n-routing-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/pagepart-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/menu-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/translator-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/cron-bundle.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/doctrine-translatable.git",
+            "no-api": true
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/hgabka/security-acl.git",
+            "no-api": true
+        }
+    ]
+}

@@ -1,0 +1,3 @@
+hg_user:
+    security:
+        error_not_enabled: 'Das Konto ist deaktiviert'
