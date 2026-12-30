@@ -4,7 +4,9 @@ namespace Hgabka\UserBundle\Admin;
 
 use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Lock\LoginLock;
+use Hgabka\UserBundle\Security\PasswordManager;
 use Sonata\AdminBundle\Controller\CRUDController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +23,8 @@ class UserAdminController extends CRUDController
 
     private UserAdminGuard $guard;
 
+    private PasswordManager $passwordManager;
+
     private LoginLock $lock;
 
     #[Required]
@@ -33,6 +37,25 @@ class UserAdminController extends CRUDController
     public function setGuard(UserAdminGuard $guard): void
     {
         $this->guard = $guard;
+    }
+
+    #[Required]
+    public function setPasswordManager(PasswordManager $passwordManager): void
+    {
+        $this->passwordManager = $passwordManager;
+    }
+
+    /**
+     * A new temporary password for the button of the form.
+     */
+    public function generatePasswordAction(): Response
+    {
+        $this->admin->checkAccess('list');
+
+        $response = new JsonResponse(['password' => $this->passwordManager->generate()]);
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 
     /**

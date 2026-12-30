@@ -238,6 +238,10 @@ vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
 
+## 8.3.4
+
+- Javítás: a „Jelszó generálása” gomb kattintásonként új jelszót ad (eddig az oldal betöltésekor készültet írta vissza).
+
 ## 8.3.3
 
 - A felhasználói menüben a „Bejelentkezve” után a felhasználó neve áll, ha meg van adva.

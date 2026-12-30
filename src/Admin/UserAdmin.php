@@ -144,6 +144,7 @@ class UserAdmin extends AbstractAdmin
         // no export: the file would have the password hashes
         $collection->clearExcept(['list', 'create', 'edit', 'delete']);
         $collection->add('unlock', $this->getRouterIdParameter() . '/unlock', [], ['_method' => 'POST']);
+        $collection->add('generatePassword', 'generate-password', [], ['_method' => 'GET']);
         $collection->add('toggle', $this->getRouterIdParameter() . '/toggle', [], ['_method' => 'POST']);
     }
 
@@ -309,11 +310,11 @@ class UserAdmin extends AbstractAdmin
      */
     protected function temporaryPasswordOptions(bool $new): array
     {
-        $password = $this->passwordManager->generate();
         $help = htmlspecialchars($this->trans($new ? 'hg_user.admin.password.help_new' : 'hg_user.admin.password.help_edit'), ENT_QUOTES);
+        // a new one at every click, asked from the server: the rules of the password are there
         $button = sprintf(
-            '<button type="button" class="btn btn-default btn-xs" data-password="%s" onclick="this.closest(\'.form-group\').querySelector(\'input\').value = this.dataset.password"><i class="fas fa-sync" aria-hidden="true"></i> %s</button>',
-            htmlspecialchars($password, ENT_QUOTES),
+            '<button type="button" class="btn btn-default btn-xs" data-url="%s" onclick="fetch(this.dataset.url, {headers: {\'X-Requested-With\': \'XMLHttpRequest\'}}).then((response) =&gt; response.json()).then((data) =&gt; this.closest(\'.form-group\').querySelector(\'input\').value = data.password)"><i class="fas fa-sync" aria-hidden="true"></i> %s</button>',
+            htmlspecialchars($this->generateUrl('generatePassword'), ENT_QUOTES),
             htmlspecialchars($this->trans('hg_user.admin.password.generate'), ENT_QUOTES),
         );
 
@@ -327,7 +328,7 @@ class UserAdmin extends AbstractAdmin
             'help_html' => true,
         ];
         if ($new) {
-            $options['data'] = $password;
+            $options['data'] = $this->passwordManager->generate();
         }
 
         return $options;
