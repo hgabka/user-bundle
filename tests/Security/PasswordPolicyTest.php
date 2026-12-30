@@ -37,4 +37,30 @@ class PasswordPolicyTest extends TestCase
             'no small letter' => ['ABCDEF1!', ['lowercase']],
         ];
     }
+
+    public function testListedSpecialCharacters(): void
+    {
+        $policy = new PasswordPolicy(8, special: true, specialCharacters: '!# §');
+
+        $this->assertSame(['!', '#', '§'], $policy->getSpecialCharacters());
+        $this->assertSame([], $policy->getViolations('abcdefg§'));
+        $this->assertSame(['special'], $policy->getViolations('abcdefg?'));
+        $this->assertSame('special_of', $policy->getTranslationName('special'));
+        $this->assertSame('! # §', $policy->getTranslationParameters()['%characters%']);
+    }
+
+    #[DataProvider('emptyLists')]
+    public function testWithoutAListAnySymbolIsSpecial(?string $characters): void
+    {
+        $policy = new PasswordPolicy(8, special: true, specialCharacters: $characters);
+
+        $this->assertSame([], $policy->getViolations('abcdefg?'));
+        $this->assertSame([], $policy->getViolations('abcdefg€'));
+        $this->assertSame('special', $policy->getTranslationName('special'));
+    }
+
+    public static function emptyLists(): array
+    {
+        return [[null], [''], ['  ']];
+    }
 }

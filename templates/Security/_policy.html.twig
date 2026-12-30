@@ -1,12 +1,12 @@
 {# one kind of character fits into the sentence of the length, more get a list #}
 {% set kinds = policy.rules|filter(rule => rule != 'length') %}
 {% if kinds|length == 1 %}
-    <p>{{ 'hg_user.password.hint.one'|trans({'%length%': policy.minLength, '%kind%': ('hg_user.password.kind.' ~ kinds|first)|trans}) }}</p>
+    <p>{{ 'hg_user.password.hint.one'|trans({'%length%': policy.minLength, '%kind%': ('hg_user.password.kind.' ~ policy.translationName(kinds|first))|trans(policy.translationParameters)}) }}</p>
 {% elseif kinds|length > 1 %}
     <p>{{ 'hg_user.password.hint.list'|trans({'%length%': policy.minLength}) }}</p>
     <ul>
         {% for kind in kinds %}
-            <li>{{ ('hg_user.password.kind.' ~ kind)|trans }}</li>
+            <li>{{ ('hg_user.password.kind.' ~ policy.translationName(kind))|trans(policy.translationParameters) }}</li>
         {% endfor %}
     </ul>
 {% else %}

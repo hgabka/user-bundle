@@ -98,7 +98,8 @@ hgabka_user:
         require_lowercase: false
         require_uppercase: false
         require_digit: false
-        require_special: false      # betűtől, számtól, szóköztől különböző karakter
+        require_special: false
+        special_characters: ~       # pl. '!?-_#'; üresen minden, ami nem betű, szám vagy szóköz ('%' helyett '%%')
     temporary_password:
         lifetime_days: 7            # 0: nem jár le
     reset:
@@ -132,6 +133,12 @@ composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
+
+## 8.2.0
+
+- Új: `password.special_characters`: megadható, mely karakterek számítanak speciálisnak.
+- Javítás: a `symfony/validator` függőség; nélküle az eltérő jelszavak hibaüzenete nem jelent meg.
+- Tesztek a jelszóoldalakra, a levélküldésre, a naplóra és a `--temporary` kapcsolóra.
 
 ## 8.1.0
 

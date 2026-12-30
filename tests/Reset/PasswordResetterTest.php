@@ -101,6 +101,19 @@ class PasswordResetterTest extends TestCase
         $this->assertSame([], $manager->validate($this->user, 'long-enough-password'));
     }
 
+    public function testGeneratedPasswordsMeetTheStrictestRules(): void
+    {
+        $users = $this->createStub(UserManagerInterface::class);
+
+        foreach ([new PasswordPolicy(20, true, true, true, true), new PasswordPolicy(8, true, true, true, true, '§€')] as $policy) {
+            $manager = new PasswordManager($users, new PasswordHasherFactory([]), $this->clock, new EventDispatcher(), $policy, 7);
+
+            for ($i = 0; $i < 50; ++$i) {
+                $this->assertSame([], $policy->getViolations($manager->generate()));
+            }
+        }
+    }
+
     private function manager(): PasswordManager
     {
         $users = $this->createStub(UserManagerInterface::class);

@@ -20,6 +20,8 @@ readonly class PasswordManager
     /** one of each kind gets into every generated password, without look-alike characters */
     private const array ALPHABETS = ['abcdefghijkmnpqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789', '!?-_+='];
 
+    private const int SPECIAL = 3;
+
     private const int GENERATED_LENGTH = 16;
 
     public function __construct(
@@ -39,13 +41,14 @@ readonly class PasswordManager
 
     public function generate(): string
     {
-        $alphabets = self::ALPHABETS;
-        $all = implode('', $alphabets);
+        $alphabets = array_map(mb_str_split(...), self::ALPHABETS);
+        $alphabets[self::SPECIAL] = $this->policy->getSpecialCharacters() ?: $alphabets[self::SPECIAL];
+        $all = array_merge(...$alphabets);
         $length = max(self::GENERATED_LENGTH, $this->policy->getMinLength());
 
-        $characters = array_map(static fn (string $alphabet): string => $alphabet[random_int(0, strlen($alphabet) - 1)], $alphabets);
+        $characters = array_map(static fn (array $alphabet): string => $alphabet[random_int(0, count($alphabet) - 1)], $alphabets);
         while (count($characters) < $length) {
-            $characters[] = $all[random_int(0, strlen($all) - 1)];
+            $characters[] = $all[random_int(0, count($all) - 1)];
         }
 
         // the guaranteed ones must not be always at the front
@@ -76,7 +79,7 @@ readonly class PasswordManager
      */
     public function validate(AbstractUser $user, string $plainPassword): array
     {
-        $errors = array_map(static fn (string $rule): string => 'hg_user.password.violation.' . $rule, $this->policy->getViolations($plainPassword));
+        $errors = array_map(fn (string $rule): string => 'hg_user.password.violation.' . $this->policy->getTranslationName($rule), $this->policy->getViolations($plainPassword));
 
         if ($this->isCurrentPassword($user, $plainPassword)) {
             $errors[] = 'hg_user.password.same_as_current';

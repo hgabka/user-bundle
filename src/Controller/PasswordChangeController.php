@@ -40,7 +40,7 @@ class PasswordChangeController extends AbstractController
                 $form->get('current')->addError(new FormError($this->translator->trans('hg_user.password.wrong_current')));
             } elseif ([] !== $errors = $this->passwordManager->validate($user, $plain)) {
                 foreach ($errors as $error) {
-                    $form->get('plain')->get('first')->addError(new FormError($this->translator->trans($error, ['%length%' => $this->passwordManager->getPolicy()->getMinLength()])));
+                    $form->get('plain')->get('first')->addError(new FormError($this->translator->trans($error, $this->passwordManager->getPolicy()->getTranslationParameters())));
                 }
             } else {
                 $this->passwordManager->change($user, $plain);

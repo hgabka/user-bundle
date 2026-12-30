@@ -72,7 +72,7 @@ class ResettingController extends AbstractController
             }
 
             foreach ($errors as $error) {
-                $form->get('plain')->get('first')->addError(new FormError($this->translator->trans($error, ['%length%' => $this->passwordManager->getPolicy()->getMinLength()])));
+                $form->get('plain')->get('first')->addError(new FormError($this->translator->trans($error, $this->passwordManager->getPolicy()->getTranslationParameters())));
             }
         }
 

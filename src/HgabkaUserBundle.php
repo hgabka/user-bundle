@@ -49,6 +49,10 @@ class HgabkaUserBundle extends AbstractBundle
                         ->booleanNode('require_uppercase')->defaultFalse()->end()
                         ->booleanNode('require_digit')->defaultFalse()->end()
                         ->booleanNode('require_special')->defaultFalse()->end()
+                        ->scalarNode('special_characters')
+                            ->defaultNull()
+                            ->info('The accepted special characters; empty: anything but letters, digits and spaces. Write "%" as "%%"')
+                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode('temporary_password')
@@ -89,6 +93,7 @@ class HgabkaUserBundle extends AbstractBundle
             $config['password']['require_uppercase'],
             $config['password']['require_digit'],
             $config['password']['require_special'],
+            $config['password']['special_characters'],
         ]);
         $services->get(PasswordManager::class)
             ->arg('$temporaryLifetimeDays', $config['temporary_password']['lifetime_days']);

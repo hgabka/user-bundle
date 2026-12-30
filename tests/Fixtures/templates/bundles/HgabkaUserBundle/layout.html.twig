@@ -1,0 +1,4 @@
+<main>
+    {% for label, flashes in app.flashes %}{% for flash in flashes %}<div class="flash-{{ label }}">{{ flash|trans }}</div>{% endfor %}{% endfor %}
+    {% block hg_user_content %}{% endblock %}
+</main>

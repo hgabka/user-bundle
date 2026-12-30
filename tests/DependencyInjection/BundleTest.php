@@ -4,6 +4,7 @@ namespace Hgabka\UserBundle\Tests\DependencyInjection;
 
 use Hgabka\UserBundle\HgabkaUserBundle;
 use Hgabka\UserBundle\Model\UserManager;
+use Hgabka\UserBundle\Security\PasswordPolicy;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -30,6 +31,13 @@ class BundleTest extends TestCase
         new HgabkaUserBundle()->getContainerExtension()->prepend($container);
 
         $this->assertSame([['backend_user_class' => 'App\Entity\BackendUser']], $container->getExtensionConfig('hgabka_utils'));
+    }
+
+    public function testTheRulesComeFromTheConfiguration(): void
+    {
+        $container = $this->load(['password' => ['min_length' => 9, 'require_uppercase' => true, 'require_special' => true, 'special_characters' => '!?']]);
+
+        $this->assertSame([9, false, true, false, true, '!?'], $container->getDefinition(PasswordPolicy::class)->getArguments());
     }
 
     public function testEveryCommandIsRegistered(): void
