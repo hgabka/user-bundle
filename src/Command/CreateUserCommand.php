@@ -40,6 +40,7 @@ class CreateUserCommand extends Command
                 new InputArgument('password', InputArgument::REQUIRED, 'The password'),
                 new InputOption('super-admin', null, InputOption::VALUE_NONE, 'Set the user as super admin'),
                 new InputOption('inactive', null, InputOption::VALUE_NONE, 'Set the user as inactive'),
+                new InputOption('temporary', null, InputOption::VALUE_NONE, 'The password has to be changed at the first login, and expires'),
             ])
             ->setHelp(
                 <<<'EOT'
@@ -79,7 +80,7 @@ class CreateUserCommand extends Command
         $inactive = $input->getOption('inactive');
         $superadmin = $input->getOption('super-admin');
 
-        $this->userManipulator->create($username, $password, $email, !$inactive, $superadmin);
+        $this->userManipulator->create($username, $password, $email, !$inactive, $superadmin, $input->getOption('temporary'));
 
         $output->writeln(sprintf('Created user <comment>%s</comment>', $username));
 

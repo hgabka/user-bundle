@@ -1,0 +1,12 @@
+{% extends 'bootstrap_3_layout.html.twig' %}
+
+{# the errors as alerts: they look right wherever the colours of the alerts are set #}
+{% block form_errors %}
+    {% if errors|length > 0 %}
+        <div class="alert alert-danger" role="alert">
+            {% for error in errors %}
+                <div>{{ error.message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

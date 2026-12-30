@@ -1,3 +1,51 @@
 hg_user:
     security:
         error_not_enabled: 'A fiók inaktív'
+        error_temporary_expired: 'Az ideiglenes jelszó lejárt. Kérj újat az „Elfelejtett jelszó” oldalon vagy az adminisztrátortól.'
+    password:
+        hint:
+            length: 'A jelszó hossza legyen legalább %length% karakter.'
+            one: 'A jelszó hossza legyen legalább %length% karakter, és tartalmazzon %kind%.'
+            list: 'A jelszó hossza legyen legalább %length% karakter, és tartalmazza a következőket:'
+        kind:
+            lowercase: 'legalább egy kisbetűt'
+            uppercase: 'legalább egy nagybetűt'
+            digit: 'legalább egy számot'
+            special: 'legalább egy speciális karaktert (pl. ! ? - _)'
+        violation:
+            length: 'A jelszó legalább %length%, legfeljebb 128 karakter legyen.'
+            lowercase: 'A jelszóban legyen kisbetű.'
+            uppercase: 'A jelszóban legyen nagybetű.'
+            digit: 'A jelszóban legyen szám.'
+            special: 'A jelszóban legyen speciális karakter.'
+        change_title: 'Jelszó módosítása'
+        change_required: 'Folytatás előtt meg kell változtatnod a jelszavadat.'
+        current: 'Jelenlegi jelszó'
+        new: 'Új jelszó'
+        repeat: 'Új jelszó még egyszer'
+        save: 'Mentés'
+        logout: 'Kijelentkezés'
+        changed: 'A jelszó megváltozott.'
+        same_as_current: 'Az új jelszó nem lehet ugyanaz, mint a jelenlegi.'
+        wrong_current: 'A jelenlegi jelszó nem megfelelő.'
+    resetting:
+        title: 'Elfelejtett jelszó'
+        link: 'Elfelejtetted a jelszavad?'
+        identifier: 'Felhasználónév vagy e-mail cím'
+        submit: 'Link küldése'
+        sent: 'Ha van ilyen fiók, elküldtük a linket az e-mail címére. Nézd meg a levélszemét mappát is. A link %minutes% percig használható.'
+        intro: 'Add meg a felhasználóneved vagy az e-mail címedet. Ha tartozik hozzá fiók, e-mailben küldünk egy linket, amellyel új jelszót állíthatsz be. A link %minutes% percig használható.'
+        invalid: 'A link érvénytelen vagy lejárt.'
+        again: 'Új link kérése'
+        back: 'Vissza a belépéshez'
+    email:
+        subject: 'Jelszó visszaállítása'
+        intro: 'Jelszó-visszaállítást kértek a fiókodhoz. Az új jelszót az alábbi linken adhatod meg.'
+        outro: 'Ha nem te kérted, hagyd figyelmen kívül ezt a levelet, a jelszavad nem változik.'
+        variable:
+            url: 'A jelszó-visszaállító oldal címe'
+            link: 'A jelszó-visszaállító oldal linkje'
+            username: 'Felhasználónév'
+mail_template:
+    user_password_reset:
+        title: 'Jelszó-visszaállítás (admin)'

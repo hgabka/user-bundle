@@ -4,8 +4,10 @@ namespace Hgabka\UserBundle\Util;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Exception\ORMException;
+use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Model\UserInterface;
 use Hgabka\UserBundle\Model\UserManager;
+use Hgabka\UserBundle\Security\PasswordManager;
 use InvalidArgumentException;
 use LogicException;
 use RuntimeException;
@@ -30,7 +32,7 @@ class UserManipulator
     /**
      * UserManipulator constructor.
      */
-    public function __construct(UserManager $userManager)
+    public function __construct(UserManager $userManager, private readonly PasswordManager $passwordManager)
     {
         $this->userManager = $userManager;
     }
@@ -43,7 +45,7 @@ class UserManipulator
      * @throws UniqueConstraintViolationException
      * @throws RuntimeException
      */
-    public function create(string $username, string $password, string $email, bool $active, bool $superadmin): UserInterface
+    public function create(string $username, string $password, string $email, bool $active, bool $superadmin, bool $temporary = false): UserInterface
     {
         $user = $this->userManager->createUser();
         $user->setUsername($username);
@@ -51,7 +53,12 @@ class UserManipulator
         $user->setPlainPassword($password);
         $user->setEnabled((bool) $active);
         $user->setSuperAdmin((bool) $superadmin);
-        $this->userManager->updateUser($user);
+
+        if ($temporary && $user instanceof AbstractUser) {
+            $this->passwordManager->setTemporary($user, $password);
+        } else {
+            $this->userManager->updateUser($user);
+        }
 
         return $user;
     }
@@ -94,11 +101,18 @@ class UserManipulator
      * @throws UniqueConstraintViolationException
      * @throws RuntimeException
      */
-    public function changePassword(string $username, string $password): void
+    public function changePassword(string $username, string $password, bool $temporary = false): void
     {
         $user = $this->findUserByUsernameOrThrowException($username);
-        $user->setPlainPassword($password);
-        $this->userManager->updateUser($user);
+
+        if (!$user instanceof AbstractUser) {
+            $user->setPlainPassword($password);
+            $this->userManager->updateUser($user);
+        } elseif ($temporary) {
+            $this->passwordManager->setTemporary($user, $password);
+        } else {
+            $this->passwordManager->change($user, $password);
+        }
     }
 
     /**

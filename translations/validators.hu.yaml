@@ -1,0 +1,3 @@
+hg_user:
+    password:
+        mismatch: 'A két jelszó nem egyezik.'

@@ -22,10 +22,20 @@
         "doctrine/dbal": "^4.0",
         "doctrine/orm": "^3.0",
         "hgabka/utils-bundle": "^8.22",
+        "psr/clock": "^1.0",
+        "psr/event-dispatcher": "^1.0",
+        "psr/log": "^3.0",
+        "symfony/cache": "^7.3|^8.0",
+        "symfony/clock": "^7.3|^8.0",
         "symfony/console": "^7.3|^8.0",
+        "symfony/event-dispatcher": "^7.3|^8.0",
         "symfony/form": "^7.3|^8.0",
         "symfony/framework-bundle": "^7.3|^8.0",
+        "symfony/mailer": "^7.3|^8.0",
+        "symfony/mime": "^7.3|^8.0",
         "symfony/password-hasher": "^7.3|^8.0",
+        "symfony/rate-limiter": "^7.3|^8.0",
+        "symfony/routing": "^7.3|^8.0",
         "symfony/security-bundle": "^7.3|^8.0",
         "symfony/translation-contracts": "^3.0",
         "symfony/twig-bundle": "^7.3|^8.0"
@@ -37,7 +47,9 @@
         "phpstan/phpstan-doctrine": "^2.1",
         "phpunit/phpunit": "^11.0|^12.0|^13.0",
         "symfony/translation": "^7.3|^8.0",
-        "symfony/yaml": "^7.3|^8.0"
+        "symfony/yaml": "^7.3|^8.0",
+        "hgabka/email-bundle": "^8.0",
+        "hgabka/logger-bundle": "^8.0"
     },
     "autoload": {
         "psr-4": {
@@ -150,5 +162,9 @@
             "url": "https://github.com/hgabka/security-acl.git",
             "no-api": true
         }
-    ]
+    ],
+    "suggest": {
+        "hgabka/email-bundle": "the reset e-mail becomes a template editable in the admin",
+        "hgabka/logger-bundle": "the password changes get into the action log"
+    }
 }

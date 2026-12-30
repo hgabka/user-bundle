@@ -14,6 +14,7 @@ use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 
@@ -36,6 +37,7 @@ class ChangePasswordCommand extends Command
             ->setDefinition([
                 new InputArgument('username', InputArgument::REQUIRED, 'The username'),
                 new InputArgument('password', InputArgument::REQUIRED, 'The password'),
+                new InputOption('temporary', null, InputOption::VALUE_NONE, 'The password has to be changed at the first login, and expires'),
             ])
             ->setHelp(
                 <<<'EOT'
@@ -67,7 +69,7 @@ class ChangePasswordCommand extends Command
         $username = $input->getArgument('username');
         $password = $input->getArgument('password');
 
-        $this->userManipulator->changePassword($username, $password);
+        $this->userManipulator->changePassword($username, $password, $input->getOption('temporary'));
 
         $output->writeln(sprintf('Changed password for user <comment>%s</comment>', $username));
 

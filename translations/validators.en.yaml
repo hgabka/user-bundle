@@ -1,0 +1,3 @@
+hg_user:
+    password:
+        mismatch: 'The two passwords do not match.'

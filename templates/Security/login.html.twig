@@ -56,6 +56,9 @@
                         </div>
                     </div>
                 </form>
+                {% if resetting_url|default(null) %}
+                    <p><a href="{{ resetting_url }}">{{ 'hg_user.resetting.link'|trans }}</a></p>
+                {% endif %}
             {% endblock %}
         </div>
     </div>

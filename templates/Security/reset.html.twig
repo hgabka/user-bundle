@@ -1,0 +1,17 @@
+{% extends '@HgabkaUser/layout.html.twig' %}
+
+{% block hg_user_content %}
+    {% if form|default(null) %}{% form_theme form '@HgabkaUser/form_theme.html.twig' %}{% endif %}
+    <h4 class="login-box-msg" style="font-size: 18px; text-align: center;">{{ 'hg_user.password.change_title'|trans }}</h4>
+    {% if form %}
+        {{ include('@HgabkaUser/Security/_policy.html.twig') }}
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit" class="btn btn-primary btn-block btn-flat">{{ 'hg_user.password.save'|trans }}</button>
+        {{ form_end(form) }}
+    {% else %}
+        <div class="alert alert-danger">{{ 'hg_user.resetting.invalid'|trans }}</div>
+        <p><a href="{{ path('hg_user_resetting_request') }}">{{ 'hg_user.resetting.again'|trans }}</a></p>
+    {% endif %}
+    <p><a href="{{ path(login_route) }}">{{ 'hg_user.resetting.back'|trans }}</a></p>
+{% endblock %}

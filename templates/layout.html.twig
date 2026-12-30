@@ -1,0 +1,18 @@
+{# Override as templates/bundles/HgabkaUserBundle/layout.html.twig to use the look of your login page #}
+{% extends '@SonataAdmin/standard_layout.html.twig' %}
+
+{% block sonata_nav %}{% endblock %}
+
+{% block logo %}{% endblock %}
+
+{% block sonata_left_side %}{% endblock %}
+
+{% block body_attributes %}class="sonata-bc login-page"{% endblock %}
+
+{% block sonata_wrapper %}
+    <div class="login-box">
+        <div class="login-box-body">
+            {% block hg_user_content %}{% endblock %}
+        </div>
+    </div>
+{% endblock %}

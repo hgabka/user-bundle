@@ -1,3 +1,51 @@
 hg_user:
     security:
         error_not_enabled: 'Das Konto ist deaktiviert'
+        error_temporary_expired: 'Das vorläufige Passwort ist abgelaufen. Fordern Sie auf der Seite „Passwort vergessen“ oder beim Administrator ein neues an.'
+    password:
+        hint:
+            length: 'Das Passwort muss mindestens %length% Zeichen lang sein.'
+            one: 'Das Passwort muss mindestens %length% Zeichen lang sein und %kind% enthalten.'
+            list: 'Das Passwort muss mindestens %length% Zeichen lang sein und Folgendes enthalten:'
+        kind:
+            lowercase: 'mindestens einen Kleinbuchstaben'
+            uppercase: 'mindestens einen Großbuchstaben'
+            digit: 'mindestens eine Ziffer'
+            special: 'mindestens ein Sonderzeichen (z. B. ! ? - _)'
+        violation:
+            length: 'Das Passwort muss mindestens %length% und höchstens 128 Zeichen lang sein.'
+            lowercase: 'Das Passwort braucht einen Kleinbuchstaben.'
+            uppercase: 'Das Passwort braucht einen Großbuchstaben.'
+            digit: 'Das Passwort braucht eine Ziffer.'
+            special: 'Das Passwort braucht ein Sonderzeichen.'
+        change_title: 'Passwort ändern'
+        change_required: 'Bitte ändern Sie Ihr Passwort, bevor Sie fortfahren.'
+        current: 'Aktuelles Passwort'
+        new: 'Neues Passwort'
+        repeat: 'Neues Passwort wiederholen'
+        save: 'Speichern'
+        logout: 'Abmelden'
+        changed: 'Das Passwort wurde geändert.'
+        same_as_current: 'Das neue Passwort darf nicht das aktuelle sein.'
+        wrong_current: 'Das aktuelle Passwort ist falsch.'
+    resetting:
+        title: 'Passwort vergessen'
+        link: 'Passwort vergessen?'
+        identifier: 'Benutzername oder E-Mail-Adresse'
+        submit: 'Link senden'
+        sent: 'Falls es ein solches Konto gibt, haben wir den Link an dessen E-Mail-Adresse gesendet. Prüfen Sie auch den Spam-Ordner. Der Link gilt %minutes% Minuten.'
+        intro: 'Geben Sie Ihren Benutzernamen oder Ihre E-Mail-Adresse ein. Gibt es dazu ein Konto, senden wir eine E-Mail mit einem Link, über den Sie ein neues Passwort festlegen können. Der Link gilt %minutes% Minuten.'
+        invalid: 'Der Link ist ungültig oder abgelaufen.'
+        again: 'Neuen Link anfordern'
+        back: 'Zurück zur Anmeldung'
+    email:
+        subject: 'Passwort zurücksetzen'
+        intro: 'Für Ihr Konto wurde das Zurücksetzen des Passworts angefordert. Über den folgenden Link können Sie ein neues festlegen.'
+        outro: 'Falls Sie das nicht waren, ignorieren Sie diese E-Mail: Ihr Passwort bleibt unverändert.'
+        variable:
+            url: 'Adresse der Seite zum Zurücksetzen'
+            link: 'Link der Seite zum Zurücksetzen'
+            username: 'Benutzername'
+mail_template:
+    user_password_reset:
+        title: 'Passwort zurücksetzen (Admin)'

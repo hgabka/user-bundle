@@ -1,0 +1,16 @@
+{% extends '@HgabkaUser/layout.html.twig' %}
+
+{% block hg_user_content %}
+    {% if form|default(null) %}{% form_theme form '@HgabkaUser/form_theme.html.twig' %}{% endif %}
+    <h4 class="login-box-msg" style="font-size: 18px; text-align: center;">{{ 'hg_user.resetting.title'|trans }}</h4>
+    {% if sent %}
+        <div class="alert alert-success">{{ 'hg_user.resetting.sent'|trans({'%minutes%': lifetime_minutes}) }}</div>
+    {% else %}
+        <p>{{ 'hg_user.resetting.intro'|trans({'%minutes%': lifetime_minutes}) }}</p>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit" class="btn btn-primary btn-block btn-flat">{{ 'hg_user.resetting.submit'|trans }}</button>
+        {{ form_end(form) }}
+    {% endif %}
+    <p><a href="{{ path(login_route) }}">{{ 'hg_user.resetting.back'|trans }}</a></p>
+{% endblock %}

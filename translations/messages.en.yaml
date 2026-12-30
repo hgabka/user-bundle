@@ -1,3 +1,51 @@
 hg_user:
     security:
         error_not_enabled: 'Account is inactive'
+        error_temporary_expired: 'The temporary password has expired. Ask for a new one on the "Forgot password" page or from your administrator.'
+    password:
+        hint:
+            length: 'The password has to be at least %length% characters long.'
+            one: 'The password has to be at least %length% characters long and contain %kind%.'
+            list: 'The password has to be at least %length% characters long and contain:'
+        kind:
+            lowercase: 'at least one lowercase letter'
+            uppercase: 'at least one uppercase letter'
+            digit: 'at least one digit'
+            special: 'at least one special character (e.g. ! ? - _)'
+        violation:
+            length: 'The password has to be at least %length% and at most 128 characters long.'
+            lowercase: 'The password needs a lowercase letter.'
+            uppercase: 'The password needs an uppercase letter.'
+            digit: 'The password needs a digit.'
+            special: 'The password needs a special character.'
+        change_title: 'Change password'
+        change_required: 'You have to change your password before you continue.'
+        current: 'Current password'
+        new: 'New password'
+        repeat: 'New password again'
+        save: 'Save'
+        logout: 'Log out'
+        changed: 'The password has been changed.'
+        same_as_current: 'The new password cannot be the current one.'
+        wrong_current: 'The current password is wrong.'
+    resetting:
+        title: 'Forgot password'
+        link: 'Forgot your password?'
+        identifier: 'Username or e-mail address'
+        submit: 'Send link'
+        sent: 'If there is such an account, we have sent the link to its e-mail address. Check the spam folder too. The link works for %minutes% minutes.'
+        intro: 'Enter your username or e-mail address. If there is an account for it, we send an e-mail with a link where you can set a new password. The link works for %minutes% minutes.'
+        invalid: 'The link is invalid or has expired.'
+        again: 'Ask for a new link'
+        back: 'Back to login'
+    email:
+        subject: 'Password reset'
+        intro: 'A password reset was requested for your account. You can set the new password with the link below.'
+        outro: 'If it was not you, ignore this e-mail: your password does not change.'
+        variable:
+            url: 'Address of the password reset page'
+            link: 'Link of the password reset page'
+            username: 'Username'
+mail_template:
+    user_password_reset:
+        title: 'Password reset (admin)'
