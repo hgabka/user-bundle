@@ -3,6 +3,7 @@
 namespace Hgabka\UserBundle\Security;
 
 use Hgabka\UserBundle\Entity\AbstractUser;
+use Hgabka\UserBundle\Entity\LoginLockUserInterface;
 use Hgabka\UserBundle\Entity\PasswordLifecycleUserInterface;
 use Hgabka\UserBundle\Event\PasswordChangedEvent;
 use Hgabka\UserBundle\Model\UserManagerInterface;
@@ -123,6 +124,10 @@ readonly class PasswordManager
     private function save(AbstractUser $user, string $plainPassword): void
     {
         $user->setConfirmationToken(null);
+        // a new password ends a lock of the wrong ones
+        if ($user instanceof LoginLockUserInterface) {
+            $user->setFailedLogins(0)->setLastFailedLogin(null);
+        }
         $user->setPlainPassword($plainPassword);
         $this->userManager->updateUser($user);
     }

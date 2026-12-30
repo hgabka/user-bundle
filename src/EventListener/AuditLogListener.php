@@ -3,6 +3,8 @@
 namespace Hgabka\UserBundle\EventListener;
 
 use Hgabka\LoggerBundle\Event\LogActionEvent;
+use Hgabka\UserBundle\Event\AccountLockedEvent;
+use Hgabka\UserBundle\Event\AccountUnlockedEvent;
 use Hgabka\UserBundle\Event\PasswordChangedEvent;
 use Hgabka\UserBundle\Event\PasswordResetRequestedEvent;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -21,6 +23,18 @@ readonly class AuditLogListener
     public function onPasswordChanged(PasswordChangedEvent $event): void
     {
         $this->log($event->temporary ? 'temporary password set' : 'password changed', $event->user);
+    }
+
+    #[AsEventListener]
+    public function onAccountLocked(AccountLockedEvent $event): void
+    {
+        $this->log('account locked', $event->user);
+    }
+
+    #[AsEventListener]
+    public function onAccountUnlocked(AccountUnlockedEvent $event): void
+    {
+        $this->log('account unlocked', $event->user);
     }
 
     #[AsEventListener]

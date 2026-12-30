@@ -1,0 +1,44 @@
+{% extends get_global_template('layout') %}
+
+{% block title %}{{ 'hg_user.profile.title'|trans({}, 'messages') }}{% endblock %}
+{% block navbar_title %}{{ block('title') }}{% endblock %}
+{% block breadcrumb %}
+    <li><a href="{{ path('sonata_admin_dashboard') }}"><i class="fas fa-home" aria-hidden="true"></i></a></li>
+    <li class="active"><span>{{ 'hg_user.profile.title'|trans({}, 'messages') }}</span></li>
+{% endblock %}
+
+{% block content %}
+    {# the labels of a plain form get one asterisk from the stylesheet of the admin, not a second one in their text #}
+    {% form_theme profile_form 'bootstrap_3_layout.html.twig' %}
+    {% form_theme password_form 'bootstrap_3_layout.html.twig' %}
+    <div class="row">
+        <div class="col-md-6">
+            <div class="box box-primary">
+                <div class="box-header"><h3 class="box-title">{{ 'hg_user.profile.data'|trans({}, 'messages') }}</h3></div>
+                {{ form_start(profile_form, {attr: {novalidate: 'novalidate'}}) }}
+                    <div class="box-body">
+                        {{ form_errors(profile_form) }}
+                        <div class="form-group">
+                            <label class="control-label">{{ 'hg_user.admin.field.username'|trans({}, 'messages') }}</label>
+                            <p class="form-control-static">{{ user.username }}</p>
+                        </div>
+                        {% block hg_user_profile_fields %}{{ form_widget(profile_form) }}{% endblock %}
+                    </div>
+                    <div class="box-footer"><button type="submit" class="btn btn-success">{{ 'hg_user.password.save'|trans({}, 'messages') }}</button></div>
+                {{ form_end(profile_form) }}
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="box box-primary">
+                <div class="box-header"><h3 class="box-title">{{ 'hg_user.password.change_title'|trans({}, 'messages') }}</h3></div>
+                {{ form_start(password_form, {attr: {novalidate: 'novalidate'}}) }}
+                    <div class="box-body">
+                        {{ include('@HgabkaUser/Security/_policy.html.twig') }}
+                        {{ form_widget(password_form) }}
+                    </div>
+                    <div class="box-footer"><button type="submit" class="btn btn-success">{{ 'hg_user.password.save'|trans({}, 'messages') }}</button></div>
+                {{ form_end(password_form) }}
+            </div>
+        </div>
+    </div>
+{% endblock %}

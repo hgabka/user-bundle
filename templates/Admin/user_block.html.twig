@@ -1,0 +1,12 @@
+<li>
+    <a>{{ 'hg_user.profile.logged_in_as'|trans({'%username%': app.user.userIdentifier}, 'messages') }}</a>
+</li>
+{% if hg_user_has_profile() %}
+    {{ include('@HgabkaUser/Admin/_user_menu_profile.html.twig') }}
+{% endif %}
+<li>
+    <a href="{{ logout_path() }}">
+        <i class="fas fa-sign-out-alt" aria-hidden="true"></i>&nbsp;
+        {{ 'hg_user.password.logout'|trans({}, 'messages') }}
+    </a>
+</li>

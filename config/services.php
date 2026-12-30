@@ -7,11 +7,15 @@ use Hgabka\UserBundle\Command\DeactivateUserCommand;
 use Hgabka\UserBundle\Command\DemoteUserCommand;
 use Hgabka\UserBundle\Command\PromoteUserCommand;
 use Hgabka\UserBundle\Controller\PasswordChangeController;
+use Hgabka\UserBundle\Controller\ProfileController;
 use Hgabka\UserBundle\Controller\ResettingController;
 use Hgabka\UserBundle\EventListener\PasswordChangeRequiredListener;
 use Hgabka\UserBundle\Form\AdminLoginForm;
 use Hgabka\UserBundle\Form\NewPasswordType;
+use Hgabka\UserBundle\Form\ProfileType;
 use Hgabka\UserBundle\Form\ResetRequestType;
+use Hgabka\UserBundle\Lock\LoginLock;
+use Hgabka\UserBundle\Lock\LoginLockStore;
 use Hgabka\UserBundle\Model\UserManager;
 use Hgabka\UserBundle\Model\UserManagerInterface;
 use Hgabka\UserBundle\Reset\DeferredResetRequests;
@@ -48,10 +52,14 @@ return static function (ContainerConfigurator $container): void {
     $services->set(NewPasswordType::class);
     $services->set(ResetRequestType::class);
 
+    $services->set(LoginLockStore::class);
+    $services->set(LoginLock::class);
     $services->set(PasswordPolicy::class);
     $services->set(PasswordManager::class);
     $services->set(PasswordChangeRequiredListener::class);
     $services->set(PasswordChangeController::class)->tag('controller.service_arguments');
+    $services->set(ProfileType::class);
+    $services->set(ProfileController::class)->tag('controller.service_arguments');
 
     $services->set('hgabka_user.reset_limiter', RateLimiterFactory::class)
         ->args([[], inline_service(CacheStorage::class)->args([service('cache.app')])]);

@@ -1,6 +1,59 @@
 hg_user:
+    profile:
+        title: 'Mein Profil'
+        data: 'Meine Daten'
+        saved: 'Ihre Daten wurden gespeichert.'
+        current_help: 'Nur zum Ändern der E-Mail-Adresse nötig.'
+        logged_in_as: 'Angemeldet als %username%'
+    admin:
+        group: 'Benutzer'
+        label: 'Benutzer'
+        block:
+            user: 'Benutzer'
+            access: 'Berechtigung und Passwort'
+        field:
+            username: 'Benutzername'
+            email: 'E-Mail-Adresse'
+            name: 'Name'
+            enabled: 'Aktiv'
+            roles: 'Rollen'
+            last_login: 'Letzte Anmeldung'
+            actions: 'Aktionen'
+            locked: 'Sperre'
+            temporary_password: 'Vorläufiges Passwort'
+        password:
+            own: 'Ihr eigenes Passwort ändern Sie hier:'
+            own_roles: 'Die eigenen Rollen kann nur ein anderer Administrator ändern.'
+            help_new: 'Geben Sie es an den Benutzer weiter. Es muss bei der ersten Anmeldung geändert werden.'
+            help_edit: 'Leer lassen, um das Passwort zu behalten. Sonst muss der Benutzer es bei der nächsten Anmeldung ändern.'
+            generate: 'Passwort erzeugen'
+        locked_until: 'Gesperrt bis %time%'
+        unlock: 'Entsperren'
+        flash:
+            unlocked: '%username% wurde entsperrt.'
+        error:
+            username_taken: 'Dieser Benutzername ist bereits vergeben.'
+            email_taken: 'Mit dieser E-Mail-Adresse gibt es bereits einen Benutzer.'
+            last_super_admin: 'Dies ist der letzte aktive Superadministrator: Das Konto kann nicht deaktiviert und die Rolle nicht entzogen werden.'
+            role_required: 'Wählen Sie mindestens eine Rolle.'
+            disable_self: 'Sie können Ihr eigenes Konto nicht deaktivieren.'
+    role:
+        ROLE_SUPER_ADMIN: 'Superadministrator'
+        ROLE_ADMIN: 'Administrator'
+        ROLE_APP_ADMIN: 'Anwendungsdaten'
+        ROLE_CMS_ADMIN: 'Seiten bearbeiten'
+        ROLE_MEDIA_ADMIN: 'Medienbibliothek'
+        ROLE_MENU_ADMIN: 'Menüs'
+        ROLE_TRANSLATOR_ADMIN: 'Übersetzungen'
+        ROLE_EMAIL_ADMIN: 'E-Mails'
+        ROLE_SETTING_ADMIN: 'Einstellungen'
+        ROLE_SIMPLE_CONTENT_ADMIN: 'Einfache Inhalte'
+        ROLE_SEO_ADMIN: 'SEO'
+        ROLE_CRON_ADMIN: 'Geplante Aufgaben'
+        ROLE_TAXONOMY_ADMIN: 'Taxonomien'
     security:
         error_not_enabled: 'Das Konto ist deaktiviert'
+        error_locked: 'Zu viele Fehlversuche: Das Konto ist für %minutes% Minuten gesperrt. Ein Zurücksetzen des Passworts entsperrt es sofort.'
         error_temporary_expired: 'Das vorläufige Passwort ist abgelaufen. Fordern Sie auf der Seite „Passwort vergessen“ oder beim Administrator ein neues an.'
     password:
         hint:
@@ -26,6 +79,7 @@ hg_user:
         new: 'Neues Passwort'
         repeat: 'Neues Passwort wiederholen'
         save: 'Speichern'
+        back: 'Zurück zum Admin'
         logout: 'Abmelden'
         changed: 'Das Passwort wurde geändert.'
         same_as_current: 'Das neue Passwort darf nicht das aktuelle sein.'
@@ -51,3 +105,8 @@ hg_user:
 mail_template:
     user_password_reset:
         title: 'Passwort zurücksetzen (Admin)'
+breadcrumb:
+    link_user_list: 'Benutzer'
+    link_user_create: 'Neuer Benutzer'
+    link_user_edit: 'Bearbeiten'
+    link_user_delete: 'Löschen'

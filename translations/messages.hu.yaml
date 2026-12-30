@@ -1,6 +1,59 @@
 hg_user:
+    profile:
+        title: 'Profilom'
+        data: 'Adataim'
+        saved: 'Az adataidat mentettük.'
+        current_help: 'Csak az e-mail cím megváltoztatásához kell.'
+        logged_in_as: 'Bejelentkezve: %username%'
+    admin:
+        group: 'Felhasználók'
+        label: 'Felhasználók'
+        block:
+            user: 'Felhasználó'
+            access: 'Jogosultság és jelszó'
+        field:
+            username: 'Felhasználónév'
+            email: 'E-mail cím'
+            name: 'Név'
+            enabled: 'Aktív'
+            roles: 'Szerepkörök'
+            last_login: 'Utolsó belépés'
+            actions: 'Műveletek'
+            locked: 'Zárolás'
+            temporary_password: 'Ideiglenes jelszó'
+        password:
+            own: 'A saját jelszavadat itt cserélheted:'
+            own_roles: 'A saját szerepköreidet csak egy másik adminisztrátor módosíthatja.'
+            help_new: 'Add át a felhasználónak. Az első belépéskor le kell cserélnie.'
+            help_edit: 'Üresen hagyva a jelszó nem változik. Ha megadod, a felhasználónak a következő belépéskor le kell cserélnie.'
+            generate: 'Jelszó generálása'
+        locked_until: 'Zárolva %time%-ig'
+        unlock: 'Feloldás'
+        flash:
+            unlocked: '%username% zárolása feloldva.'
+        error:
+            username_taken: 'Ez a felhasználónév már foglalt.'
+            email_taken: 'Ezzel az e-mail címmel már van felhasználó.'
+            last_super_admin: 'Ő az utolsó aktív fő adminisztrátor: nem tiltható le, és ez a szerepkör nem vehető el tőle.'
+            role_required: 'Válassz legalább egy szerepkört.'
+            disable_self: 'Saját magadat nem tilthatod le.'
+    role:
+        ROLE_SUPER_ADMIN: 'Fő adminisztrátor'
+        ROLE_ADMIN: 'Adminisztrátor'
+        ROLE_APP_ADMIN: 'Alkalmazás adatai'
+        ROLE_CMS_ADMIN: 'Oldalak szerkesztése'
+        ROLE_MEDIA_ADMIN: 'Médiatár'
+        ROLE_MENU_ADMIN: 'Menük'
+        ROLE_TRANSLATOR_ADMIN: 'Fordítások'
+        ROLE_EMAIL_ADMIN: 'E-mailek'
+        ROLE_SETTING_ADMIN: 'Beállítások'
+        ROLE_SIMPLE_CONTENT_ADMIN: 'Egyszerű tartalmak'
+        ROLE_SEO_ADMIN: 'SEO'
+        ROLE_CRON_ADMIN: 'Időzített feladatok'
+        ROLE_TAXONOMY_ADMIN: 'Taxonómiák'
     security:
         error_not_enabled: 'A fiók inaktív'
+        error_locked: 'A fiók a sok hibás próbálkozás miatt %minutes% percre zárolva. Az „Elfelejtett jelszó” oldalon azonnal feloldhatod.'
         error_temporary_expired: 'Az ideiglenes jelszó lejárt. Kérj újat az „Elfelejtett jelszó” oldalon vagy az adminisztrátortól.'
     password:
         hint:
@@ -26,6 +79,7 @@ hg_user:
         new: 'Új jelszó'
         repeat: 'Új jelszó még egyszer'
         save: 'Mentés'
+        back: 'Vissza az adminba'
         logout: 'Kijelentkezés'
         changed: 'A jelszó megváltozott.'
         same_as_current: 'Az új jelszó nem lehet ugyanaz, mint a jelenlegi.'
@@ -51,3 +105,8 @@ hg_user:
 mail_template:
     user_password_reset:
         title: 'Jelszó-visszaállítás (admin)'
+breadcrumb:
+    link_user_list: 'Felhasználók'
+    link_user_create: 'Új felhasználó'
+    link_user_edit: 'Szerkesztés'
+    link_user_delete: 'Törlés'

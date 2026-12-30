@@ -1,0 +1,13 @@
+{% extends '@SonataAdmin/CRUD/base_list_field.html.twig' %}
+{% block field %}
+    {% set until = admin.getLockedUntil(object) %}
+    {% if until %}
+        <span class="label label-danger">{{ 'hg_user.admin.locked_until'|trans({'%time%': until|format_datetime('none', 'short')}, 'messages') }}</span>
+        {% if admin.hasAccess('edit', object) %}
+            <form method="post" action="{{ admin.generateObjectUrl('unlock', object) }}" style="display:inline">
+                <input type="hidden" name="_token" value="{{ csrf_token('hg_user_unlock') }}">
+                <button type="submit" class="btn btn-xs btn-default"><i class="fas fa-unlock" aria-hidden="true"></i> {{ 'hg_user.admin.unlock'|trans({}, 'messages') }}</button>
+            </form>
+        {% endif %}
+    {% else %}-{% endif %}
+{% endblock %}

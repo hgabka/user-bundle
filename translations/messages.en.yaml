@@ -1,6 +1,59 @@
 hg_user:
+    profile:
+        title: 'My profile'
+        data: 'My data'
+        saved: 'Your data has been saved.'
+        current_help: 'Needed only to change the e-mail address.'
+        logged_in_as: 'Logged in as %username%'
+    admin:
+        group: 'Users'
+        label: 'Users'
+        block:
+            user: 'User'
+            access: 'Access and password'
+        field:
+            username: 'Username'
+            email: 'E-mail address'
+            name: 'Name'
+            enabled: 'Active'
+            roles: 'Roles'
+            last_login: 'Last login'
+            actions: 'Actions'
+            locked: 'Lock'
+            temporary_password: 'Temporary password'
+        password:
+            own: 'Change your own password here:'
+            own_roles: 'Your own roles can only be changed by another administrator.'
+            help_new: 'Pass it on to the user. It has to be changed at the first login.'
+            help_edit: 'Leave empty to keep the password. If given, the user has to change it at the next login.'
+            generate: 'Generate password'
+        locked_until: 'Locked until %time%'
+        unlock: 'Unlock'
+        flash:
+            unlocked: '%username% has been unlocked.'
+        error:
+            username_taken: 'This username is already taken.'
+            email_taken: 'There is a user with this e-mail address already.'
+            last_super_admin: 'This is the last active super administrator: the account cannot be disabled and the role cannot be removed.'
+            role_required: 'Choose at least one role.'
+            disable_self: 'You cannot disable your own account.'
+    role:
+        ROLE_SUPER_ADMIN: 'Super administrator'
+        ROLE_ADMIN: 'Administrator'
+        ROLE_APP_ADMIN: 'Application data'
+        ROLE_CMS_ADMIN: 'Page editor'
+        ROLE_MEDIA_ADMIN: 'Media library'
+        ROLE_MENU_ADMIN: 'Menus'
+        ROLE_TRANSLATOR_ADMIN: 'Translations'
+        ROLE_EMAIL_ADMIN: 'E-mails'
+        ROLE_SETTING_ADMIN: 'Settings'
+        ROLE_SIMPLE_CONTENT_ADMIN: 'Simple contents'
+        ROLE_SEO_ADMIN: 'SEO'
+        ROLE_CRON_ADMIN: 'Scheduled jobs'
+        ROLE_TAXONOMY_ADMIN: 'Taxonomies'
     security:
         error_not_enabled: 'Account is inactive'
+        error_locked: 'Too many wrong attempts: the account is locked for %minutes% minutes. A password reset unlocks it at once.'
         error_temporary_expired: 'The temporary password has expired. Ask for a new one on the "Forgot password" page or from your administrator.'
     password:
         hint:
@@ -26,6 +79,7 @@ hg_user:
         new: 'New password'
         repeat: 'New password again'
         save: 'Save'
+        back: 'Back to the admin'
         logout: 'Log out'
         changed: 'The password has been changed.'
         same_as_current: 'The new password cannot be the current one.'
@@ -51,3 +105,8 @@ hg_user:
 mail_template:
     user_password_reset:
         title: 'Password reset (admin)'
+breadcrumb:
+    link_user_list: 'Users'
+    link_user_create: 'New user'
+    link_user_edit: 'Edit'
+    link_user_delete: 'Delete'

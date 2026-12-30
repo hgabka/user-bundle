@@ -126,6 +126,104 @@ A `security.yaml`-ban a `/resetting` legyen publikus: `- { path: ^/resetting, ro
 
 **Napló:** `logger-bundle` mellett a jelszócsere és a visszaállítás kérése az akció-naplóba kerül, jelszó és token nélkül.
 
+## Fiókzárolás
+
+Megadott számú hibás jelszó után a **fiók** (nem az IP-cím) egy időre zárolódik; a helyes jelszó sem léptet be addig.
+
+```yaml
+hgabka_user:
+    login_lock:
+        max_attempts: 5     # 0: nincs zárolás
+        lock_minutes: 15
+        classes:            # más értékek egy osztályra vagy interfészre; ami kimarad, az a fenti
+            App\Entity\Candidate:
+                max_attempts: 10
+                lock_minutes: 30
+```
+
+- Bármilyen felhasználóra működik, bármelyik tűzfalon, nem csak az `AbstractUser` gyerekeire (pl. a frontend saját felhasználóira is). A `classes` első olyan bejegyzése érvényes, amelynek a felhasználó példánya.
+- Azokra a felhasználókra hat, akik megvalósítják a `LoginLockUserInterface`-t (az `AbstractAdminUser` igen; más entity a `LoginLockTrait`-et veheti fel, és a `getId()`-nek meg kell lennie). Migráció kell. A feloldás gomb és a jelszó-visszaállítás általi feloldás csak a bundle admin felhasználóira vonatkozik; más felhasználónál a `LoginLock::unlock()` hívható.
+- A zár magától lejár. Feloldja a sikeres jelszó-visszaállítás, egy új ideiglenes jelszó, vagy a felhasználó-admin listájának „Feloldás” gombja.
+- A belépőoldalnak a hiba szövegét kell kiírnia (`{{ error.messageKey|trans(error.messageData, 'security') }}`); fix „hibás adatok” szöveg mellett a zárolás (és a lejárt ideiglenes jelszó) oka nem látszik.
+- Csak a jelszavas belépés számít. A zárolás és a feloldás a `hgabka/logger-bundle` akció-naplójába kerül.
+- Aki ismeri valaki felhasználónevét, szándékos rossz jelszavakkal zárolhatja; ha ez nem elfogadható, `max_attempts: 0` mellett a Symfony `login_throttling` beállítása (felhasználónév + IP) használható.
+
+## Profil
+
+A belépett felhasználó a saját adatait (név, e-mail cím) és jelszavát a `/admin/profile` oldalon módosíthatja; a felhasználónév, a szerepkörök és az állapot itt nem változtatható. Az e-mail cím cseréjéhez a jelenlegi jelszó is kell. Az útvonalat a projekt importálja:
+
+```yaml
+hgabka_user_profile:
+    resource: '@HgabkaUserBundle/config/routes/profile.php'
+```
+
+A Sonata felhasználói legördülőjébe a bundle saját blokkot tesz (profil, kilépés). Ha a projektnek saját `user_block` sablonja van, abba ezt kell felvenni:
+
+```twig
+{{ include('@HgabkaUser/Admin/_user_menu_profile.html.twig') }}
+```
+
+## Felhasználó-admin
+
+Ha a `SonataAdminBundle` be van kapcsolva, a bundle regisztrál egy felhasználó-admint (`/admin/users`). A projekt `User` entity-je a legegyszerűbben az `AbstractAdminUser`-t örökli:
+
+```php
+#[ORM\Entity]
+#[ORM\Table(name: 'backend_user')]
+class User extends AbstractAdminUser
+{
+}
+```
+
+```yaml
+hgabka_user:
+    user_admin:
+        enabled: true              # false: a projektnek saját felhasználó-adminja van
+        class: App\Admin\UserAdmin  # a bundle UserAdmin-jának gyereke, ha több mező kell
+        group: hg_user.admin.group # az oldalsó menü csoportja
+        assignable_roles: []       # üres: a role_hierarchy szerepei
+        role_assignment: {}        # ki mit oszthat ki (lásd lent)
+```
+
+### Ki milyen szerepkört oszthat ki
+
+**Alapszabály (beállítás nélkül):** mindenki azt adhatja és veheti el, amivel maga is rendelkezik.
+
+- A választható szerepek a `role_hierarchy` `ROLE_…` kulcsai (a technikaiak, mint a `ROLE_USER` és a `ROLE_SONATA` nélkül), vagy az `assignable_roles` listája.
+- Egy csoportszerep (pl. `ROLE_TRANSLATOR_ADMIN`) akkor osztható ki, ha a mögötte lévő összes jog megvan annak, aki kiosztja, akkor is, ha magát a csoportszerepet nem kapta meg.
+- A `ROLE_SUPER_ADMIN` fölötti szerepet (pl. `ROLE_KING: [ROLE_SUPER_ADMIN, …]`) csak az oszthatja ki, akinek megvan.
+
+**Szigorúbb rend (`role_assignment`):** tételesen megadható, ki mit oszthat ki. Ha meg van adva, ez érvényes, és az `assignable_roles` nem számít.
+
+```yaml
+hgabka_user:
+    user_admin:
+        role_assignment:
+            ROLE_ADMIN: [ROLE_ADMIN]
+            ROLE_SUPER_ADMIN: [ROLE_ADMIN, ROLE_SUPER_ADMIN]
+            ROLE_KING: [ROLE_SUPER_ADMIN, ROLE_KING]
+```
+
+| A belépett felhasználó | Kiosztható | Szerepválasztó |
+|---|---|---|
+| `ROLE_ADMIN` | `ROLE_ADMIN` | nincs, az új felhasználó `ROLE_ADMIN` lesz |
+| `ROLE_SUPER_ADMIN` | `ROLE_ADMIN`, `ROLE_SUPER_ADMIN` | van |
+| `ROLE_KING` | `ROLE_SUPER_ADMIN`, `ROLE_KING` | van |
+
+- Mindig a belépett felhasználó legmagasabb szerepének sora érvényes (a fő adminisztrátornál a `ROLE_ADMIN` sora nem számít), a `role_hierarchy` alapján.
+- Akinek egyik sor sem szól, az nem adhat szerepkört.
+- Új felhasználónál, ha van választó, legalább egy szerepkört ki kell jelölni.
+- Akinek csak egy szerep adható, annál szerkesztéskor a másik felhasználó szerepei nem változnak.
+
+**Mindkét esetben**
+
+- A kiosztó számára nem adható szerepek a felhasználón megmaradnak mentéskor.
+- Nem szerkeszthető és nem törölhető az, akinek olyan szerepe van, amellyel a belépett felhasználó nem rendelkezik.
+- Saját magának senki nem módosíthatja a szerepköreit, nem tilthatja le és nem törölheti magát, és az utolsó aktív fő adminisztrátor megmarad.
+- A `hgabka:backend-user:*` parancsokra ezek a korlátok nem vonatkoznak.
+
+A jogosultság Sonata szerepekkel adható: `ROLE_HGABKA_USER_ADMIN_USER_ALL` (a fő adminisztrátornak külön nem kell). A szerepkörök neve a `messages` doménben fordítható: `hg_user.role.ROLE_…`; fordítás nélkül a szerep neve látszik.
+
 ## Tesztek
 
 ```bash
@@ -133,6 +231,17 @@ composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
+
+## 8.3.0
+
+- Fiókzárolás hibás jelszavak után (`login_lock`, alapból 5 próbálkozás, 15 perc), feloldás az adminból.
+- Profil oldal (`/admin/profile`) a saját adatok és jelszó módosítására, hivatkozás a felhasználói legördülőben. Az útvonalat importálni kell.
+- A jelszócsere oldalról vissza lehet lépni az adminba, ha a csere nem kötelező.
+- Javítás: a jelszócsere sikerüzenete nyers kulcsként jelent meg az adminban.
+- Beállítható, ki milyen szerepkört oszthat ki (`user_admin.role_assignment`).
+- Felhasználó-admin a Sonatában (lista, létrehozás, szerkesztés, törlés, ideiglenes jelszó generálással). Senki nem adhat olyan szerepkört, amellyel maga nem rendelkezik, és nem szerkeszthet nála több joggal bíró felhasználót; saját szerepköreit nem módosíthatja, magát nem tilthatja le és nem törölheti, az utolsó fő adminisztrátor megmarad.
+- Új ősosztály: `AbstractAdminUser` (név, utolsó belépés, ideiglenes jelszó, elfelejtett jelszó). Átálláskor migráció kell.
+- Javítás: a jelszó-trait mezői `protected`-ek, így ősosztályban is mappelődnek.
 
 ## 8.2.0
 

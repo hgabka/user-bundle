@@ -3,16 +3,18 @@
 namespace Hgabka\UserBundle\Controller;
 
 use Hgabka\UserBundle\Entity\AbstractUser;
+use Hgabka\UserBundle\Entity\PasswordLifecycleUserInterface;
 use Hgabka\UserBundle\Form\NewPasswordType;
 use Hgabka\UserBundle\Security\PasswordManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PasswordChangeController extends AbstractController
 {
+    use ChangesPasswordTrait;
+
     public function __construct(
         private readonly PasswordManager $passwordManager,
         private readonly TranslatorInterface $translator,
@@ -33,26 +35,18 @@ class PasswordChangeController extends AbstractController
         $form = $this->createForm(NewPasswordType::class, null, ['current_password' => true]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $plain = (string) $form->get('plain')->getData();
+        if ($form->isSubmitted() && $form->isValid() && $this->changeOwnPassword($form, $user, $this->passwordManager, $this->translator)) {
+            // translated here: the flash messages of Sonata are looked up in its own domain
+            $this->addFlash('sonata_flash_success', $this->translator->trans('hg_user.password.changed'));
 
-            if (!$this->passwordManager->isCurrentPassword($user, (string) $form->get('current')->getData())) {
-                $form->get('current')->addError(new FormError($this->translator->trans('hg_user.password.wrong_current')));
-            } elseif ([] !== $errors = $this->passwordManager->validate($user, $plain)) {
-                foreach ($errors as $error) {
-                    $form->get('plain')->get('first')->addError(new FormError($this->translator->trans($error, $this->passwordManager->getPolicy()->getTranslationParameters())));
-                }
-            } else {
-                $this->passwordManager->change($user, $plain);
-                $this->addFlash('sonata_flash_success', 'hg_user.password.changed');
-
-                return $this->redirectToRoute($this->homeRoute);
-            }
+            return $this->redirectToRoute($this->homeRoute);
         }
 
         return $this->render('@HgabkaUser/Security/change_password.html.twig', [
             'form' => $form,
             'logout_route' => $this->logoutRoute,
+            // there is no way back while the password has to be changed
+            'back_route' => $user instanceof PasswordLifecycleUserInterface && $user->isPasswordChangeRequired() ? null : $this->homeRoute,
             'policy' => $this->passwordManager->getPolicy(),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }

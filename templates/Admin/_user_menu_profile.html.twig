@@ -1,0 +1,7 @@
+{# the item of the user menu; a project with a user block of its own includes this #}
+<li>
+    <a href="{{ path('hg_user_profile') }}">
+        <i class="fas fa-user-cog" aria-hidden="true"></i>&nbsp;
+        {{ 'hg_user.profile.title'|trans({}, 'messages') }}
+    </a>
+</li>

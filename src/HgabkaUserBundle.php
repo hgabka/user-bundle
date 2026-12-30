@@ -2,21 +2,31 @@
 
 namespace Hgabka\UserBundle;
 
+use Hgabka\UserBundle\Admin\UserAdmin;
+use Hgabka\UserBundle\Admin\UserAdminController;
+use Hgabka\UserBundle\Admin\UserAdminGuard;
+use Hgabka\UserBundle\Admin\UserAdminSecurityHandler;
 use Hgabka\UserBundle\Controller\PasswordChangeController;
 use Hgabka\UserBundle\Controller\ResettingController;
 use Hgabka\UserBundle\Email\UserPasswordResetEmailTemplateType;
 use Hgabka\UserBundle\EventListener\AuditLogListener;
+use Hgabka\UserBundle\EventListener\LastLoginListener;
 use Hgabka\UserBundle\EventListener\PasswordChangeRequiredListener;
+use Hgabka\UserBundle\Lock\LoginLock;
+use Hgabka\UserBundle\Lock\LoginLockListener;
 use Hgabka\UserBundle\Reset\EmailBundleResetNotifier;
 use Hgabka\UserBundle\Reset\MailerResetNotifier;
 use Hgabka\UserBundle\Reset\PasswordResetter;
 use Hgabka\UserBundle\Reset\ResetNotifierInterface;
 use Hgabka\UserBundle\Security\PasswordManager;
 use Hgabka\UserBundle\Security\PasswordPolicy;
+use Hgabka\UserBundle\Twig\ProfileMenuExtension;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 class HgabkaUserBundle extends AbstractBundle
 {
@@ -41,6 +51,27 @@ class HgabkaUserBundle extends AbstractBundle
                         ->scalarNode('home_route')->defaultValue('sonata_admin_dashboard')->end()
                     ->end()
                 ->end()
+                ->arrayNode('user_admin')
+                    ->addDefaultsIfNotSet()
+                    ->info('The user admin in Sonata')
+                    ->children()
+                        ->booleanNode('enabled')->defaultTrue()->info('false: the project has a user admin of its own')->end()
+                        ->scalarNode('class')->defaultValue(UserAdmin::class)->info('A child of the admin of the bundle')->end()
+                        ->scalarNode('group')->defaultValue('hg_user.admin.group')->info('The group of the sidebar menu')->end()
+                        ->arrayNode('role_assignment')
+                            ->info('Who may give what: role of the current user => roles. Set: it wins over assignable_roles; with one role only there is no choice')
+                            ->useAttributeAsKey('role')
+                            ->normalizeKeys(false)
+                            ->arrayPrototype()->scalarPrototype()->end()->end()
+                            ->defaultValue([])
+                        ->end()
+                        ->arrayNode('assignable_roles')
+                            ->scalarPrototype()->end()
+                            ->defaultValue([])
+                            ->info('The roles that can be given to a user; empty: those of the role hierarchy')
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('password')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -52,6 +83,26 @@ class HgabkaUserBundle extends AbstractBundle
                         ->scalarNode('special_characters')
                             ->defaultNull()
                             ->info('The accepted special characters; empty: anything but letters, digits and spaces. Write "%" as "%%"')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('login_lock')
+                    ->addDefaultsIfNotSet()
+                    ->info('Locks an account after wrong passwords; for users with LoginLockUserInterface')
+                    ->children()
+                        ->integerNode('max_attempts')->min(0)->defaultValue(5)->info('0: no lock')->end()
+                        ->integerNode('lock_minutes')->min(1)->defaultValue(15)->end()
+                        ->arrayNode('classes')
+                            ->info('Other numbers for a class or an interface of users, e.g. those of the frontend; what is left out is the same as above')
+                            ->useAttributeAsKey('class')
+                            ->normalizeKeys(false)
+                            ->arrayPrototype()
+                                ->children()
+                                    ->integerNode('max_attempts')->min(0)->defaultNull()->end()
+                                    ->integerNode('lock_minutes')->min(1)->defaultNull()->end()
+                                ->end()
+                            ->end()
+                            ->defaultValue([])
                         ->end()
                     ->end()
                 ->end()
@@ -95,6 +146,10 @@ class HgabkaUserBundle extends AbstractBundle
             $config['password']['require_special'],
             $config['password']['special_characters'],
         ]);
+        $services->get(LoginLock::class)
+            ->arg('$maxAttempts', $config['login_lock']['max_attempts'])
+            ->arg('$lockMinutes', $config['login_lock']['lock_minutes'])
+            ->arg('$overrides', $config['login_lock']['classes']);
         $services->get(PasswordManager::class)
             ->arg('$temporaryLifetimeDays', $config['temporary_password']['lifetime_days']);
         $services->get(PasswordChangeRequiredListener::class)
@@ -123,6 +178,20 @@ class HgabkaUserBundle extends AbstractBundle
             $services->alias(ResetNotifierInterface::class, MailerResetNotifier::class);
         }
 
+        if (isset($bundles['SonataAdminBundle']) && $config['user_admin']['enabled']) {
+            $this->loadAdmin($config, $container);
+        }
+
+        if (isset($bundles['TwigBundle']) && isset($bundles['SonataAdminBundle'])) {
+            // the route of the profile is imported by the project: the menu item shows only then
+            $services->set(ProfileMenuExtension::class)->autowire()->autoconfigure();
+        }
+
+        if (isset($bundles['DoctrineBundle'])) {
+            $services->set(LoginLockListener::class)->autowire()->autoconfigure();
+            $services->set(LastLoginListener::class)->autowire()->autoconfigure();
+        }
+
         if (isset($bundles['HgabkaLoggerBundle'])) {
             $services->set(AuditLogListener::class)->autowire()->autoconfigure();
         }
@@ -140,5 +209,42 @@ class HgabkaUserBundle extends AbstractBundle
         }
 
         $builder->prependExtensionConfig('hgabka_utils', ['backend_user_class' => $class]);
+
+        $bundles = $builder->hasParameter('kernel.bundles') ? (array) $builder->getParameter('kernel.bundles') : [];
+        if (isset($bundles['SonataAdminBundle'])) {
+            // the user menu with the profile; prepended, so a user block of the project wins
+            $builder->prependExtensionConfig('sonata_admin', ['templates' => ['user_block' => '@HgabkaUser/Admin/user_block.html.twig']]);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function loadAdmin(array $config, ContainerConfigurator $container): void
+    {
+        $services = $container->services();
+
+        $services->set(UserAdminGuard::class)->autowire()
+            ->arg('$roleHierarchy', service('security.role_hierarchy'))
+            ->arg('$hierarchy', '%security.role_hierarchy.roles%')
+            ->arg('$assignableRoles', $config['user_admin']['assignable_roles'])
+            ->arg('$roleAssignment', $config['user_admin']['role_assignment']);
+        $services->set('hgabka_user.admin.security_handler', UserAdminSecurityHandler::class)
+            ->args([service('sonata.admin.security.handler'), service(UserAdminGuard::class)]);
+        $services->set(UserAdminController::class)->autowire()->autoconfigure()->tag('controller.service_arguments');
+        $services->set('hgabka_user.admin.user', $config['user_admin']['class'])
+            ->autowire()
+            ->autoconfigure()
+            ->tag('sonata.admin', [
+                'model_class' => $config['user_class'],
+                'controller' => UserAdminController::class,
+                'manager_type' => 'orm',
+                'group' => $config['user_admin']['group'],
+                'label' => 'hg_user.admin.label',
+                'icon' => '<i class="fa fa-users"></i>',
+                'label_translator_strategy' => 'sonata.admin.label.strategy.underscore',
+                'translation_domain' => 'messages',
+                'security_handler' => 'hgabka_user.admin.security_handler',
+            ]);
     }
 }

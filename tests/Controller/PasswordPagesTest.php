@@ -48,6 +48,17 @@ class PasswordPagesTest extends WebTestCase
         $this->assertSelectorTextContains('main', 'at least 8 characters long and contain at least one digit');
     }
 
+    public function testThereIsAWayBackOnlyWhenTheChangeIsNotRequired(): void
+    {
+        $client = $this->loggedIn(true);
+        $client->request('GET', '/admin/password/change');
+        $this->assertSelectorNotExists('a[href="/admin/home"]');
+
+        InMemoryUserManager::$users['anna']->setPasswordChangeRequired(false);
+        $client->request('GET', '/admin/password/change');
+        $this->assertSelectorExists('a[href="/admin/home"]');
+    }
+
     public function testTheChangeChecksBothPasswords(): void
     {
         $client = $this->loggedIn(true);

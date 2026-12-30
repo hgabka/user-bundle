@@ -1,0 +1,2 @@
+{% extends '@SonataAdmin/CRUD/base_list_field.html.twig' %}
+{% block field %}{% for role in value|default([]) %}{% if role != 'ROLE_USER' %}<span class="label label-default">{{ admin.getRoleLabel(role) }}</span> {% endif %}{% endfor %}{% endblock %}

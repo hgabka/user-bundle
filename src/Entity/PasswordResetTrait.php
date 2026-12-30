@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 trait PasswordResetTrait
 {
     #[ORM\Column(name: 'password_requested_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private ?DateTimeImmutable $passwordRequestedAt = null;
+    protected ?DateTimeImmutable $passwordRequestedAt = null;
 
     public function getPasswordRequestedAt(): ?DateTimeImmutable
     {
