@@ -238,6 +238,10 @@ vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
 
+## 8.3.3
+
+- A felhasználói menüben a „Bejelentkezve” után a felhasználó neve áll, ha meg van adva.
+
 ## 8.3.2
 
 - A felhasználó-admin listájából a felhasználó aktiválható és letiltható (szerkesztési joggal; saját magát és az utolsó fő adminisztrátort senki nem tilthatja le).
