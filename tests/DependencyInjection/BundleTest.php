@@ -2,10 +2,14 @@
 
 namespace Hgabka\UserBundle\Tests\DependencyInjection;
 
+use Hgabka\UserBundle\DependencyInjection\CheckTwoFactorFirewallsPass;
 use Hgabka\UserBundle\Email\UserPasswordResetEmailTemplateType;
 use Hgabka\UserBundle\HgabkaUserBundle;
 use Hgabka\UserBundle\Model\UserManager;
 use Hgabka\UserBundle\Security\PasswordPolicy;
+use Hgabka\UserBundle\TwoFactor\TwoFactorAreas;
+use Hgabka\UserBundle\TwoFactor\TwoFactorManager;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -54,7 +58,9 @@ class BundleTest extends TestCase
 
     public function testEveryCommandIsRegistered(): void
     {
-        $container = $this->load([]);
+        $container = $this->container();
+        $container->setParameter('kernel.bundles', ['SchebTwoFactorBundle' => 'x']);
+        new HgabkaUserBundle()->getContainerExtension()->load([[]], $container);
 
         foreach (glob(__DIR__ . '/../../src/Command/*Command.php') as $file) {
             $class = 'Hgabka\\UserBundle\\Command\\' . basename($file, '.php');
@@ -62,6 +68,37 @@ class BundleTest extends TestCase
                 $this->assertTrue($container->hasDefinition($class), $class);
             }
         }
+    }
+
+    public function testTheSecondFactorIsOffByDefaultAndNeedsSchebWhenOn(): void
+    {
+        $container = $this->load([]);
+
+        $this->assertSame([], $container->getParameter('hgabka_user.two_factor.firewalls'));
+        $this->assertFalse($container->hasDefinition(TwoFactorManager::class));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('scheb/2fa-bundle');
+        $this->load(['two_factor' => ['enabled' => true]]);
+    }
+
+    public function testTheFrontendCanHaveANameOfItsOwnInTheApp(): void
+    {
+        foreach ([[[], 'Admin', 'Admin'], [['issuer' => 'Site'], 'Admin', 'Site']] as [$frontend, $admin, $expected]) {
+            $areas = $this->load(['two_factor' => ['issuer' => 'Admin', 'frontend' => $frontend]])->getDefinition(TwoFactorAreas::class)->getArgument(0);
+
+            $this->assertSame([$admin, $expected], array_column($areas, 'issuer'));
+        }
+    }
+
+    public function testAnEnabledSecondFactorNeedsTheKeyOfTheFirewall(): void
+    {
+        $container = $this->container();
+        $container->setParameter('hgabka_user.two_factor.firewalls', ['admin']);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('security.firewalls.admin.two_factor');
+        new CheckTwoFactorFirewallsPass()->process($container);
     }
 
     private function load(array $config): ContainerBuilder

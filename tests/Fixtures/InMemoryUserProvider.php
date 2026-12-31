@@ -9,7 +9,7 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 /**
  * @implements UserProviderInterface<LifecycleUser>
  */
-class InMemoryUserProvider implements UserProviderInterface
+readonly class InMemoryUserProvider implements UserProviderInterface
 {
     public function loadUserByIdentifier(string $identifier): UserInterface
     {
@@ -23,6 +23,6 @@ class InMemoryUserProvider implements UserProviderInterface
 
     public function supportsClass(string $class): bool
     {
-        return LifecycleUser::class === $class;
+        return is_a($class, LifecycleUser::class, true);
     }
 }

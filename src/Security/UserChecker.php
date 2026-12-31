@@ -39,6 +39,7 @@ readonly class UserChecker implements UserCheckerInterface
      * Runs after the password was accepted: only its owner learns that it has expired.
      *
      * @throws CustomUserMessageAccountStatusException
+     * @throws InvalidArgumentException
      */
     public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void
     {

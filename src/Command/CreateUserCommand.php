@@ -2,6 +2,7 @@
 
 namespace Hgabka\UserBundle\Command;
 
+use DateMalformedStringException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Exception\ORMException;
 use Exception;
@@ -71,6 +72,7 @@ class CreateUserCommand extends Command
      * @throws UniqueConstraintViolationException
      * @throws \LogicException
      * @throws \RuntimeException
+     * @throws DateMalformedStringException
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {

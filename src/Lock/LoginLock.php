@@ -2,7 +2,10 @@
 
 namespace Hgabka\UserBundle\Lock;
 
+use DateMalformedStringException;
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception;
+use Doctrine\ORM\Mapping\MappingException;
 use Hgabka\UserBundle\Entity\LoginLockUserInterface;
 use Hgabka\UserBundle\Event\AccountLockedEvent;
 use Hgabka\UserBundle\Event\AccountUnlockedEvent;
@@ -29,7 +32,11 @@ readonly class LoginLock
     ) {
     }
 
-    /** null: not locked */
+    /**
+     * null: not locked
+     *
+     * @throws DateMalformedStringException
+     */
     public function lockedUntil(object $user): ?DateTimeImmutable
     {
         $maxAttempts = $this->getMaxAttempts($user);
@@ -52,6 +59,11 @@ readonly class LoginLock
         return $this->override($user, 'lock_minutes') ?? $this->lockMinutes;
     }
 
+    /**
+     * @throws DateMalformedStringException
+     * @throws Exception
+     * @throws MappingException
+     */
     public function failed(LoginLockUserInterface $user): void
     {
         $maxAttempts = $this->getMaxAttempts($user);
@@ -69,7 +81,12 @@ readonly class LoginLock
         }
     }
 
-    /** after a successful login */
+    /**
+     * after a successful login
+     *
+     * @throws Exception
+     * @throws MappingException
+     */
     public function reset(object $user): void
     {
         if ($user instanceof LoginLockUserInterface && ($user->getFailedLogins() > 0 || null !== $user->getLastFailedLogin())) {
@@ -77,7 +94,12 @@ readonly class LoginLock
         }
     }
 
-    /** by an administrator */
+    /**
+     * by an administrator
+     *
+     * @throws Exception
+     * @throws MappingException
+     */
     public function unlock(object $user): void
     {
         $this->reset($user);

@@ -2,6 +2,7 @@
 
 namespace Hgabka\UserBundle\Command;
 
+use DateMalformedStringException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Exception\ORMException;
 use Exception;
@@ -63,6 +64,8 @@ class ChangePasswordCommand extends Command
      * @throws ORMException
      * @throws UniqueConstraintViolationException
      * @throws \RuntimeException
+     * @throws \LogicException
+     * @throws DateMalformedStringException
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {

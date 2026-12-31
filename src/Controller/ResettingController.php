@@ -2,15 +2,21 @@
 
 namespace Hgabka\UserBundle\Controller;
 
+use DateMalformedStringException;
 use Hgabka\UserBundle\Form\NewPasswordType;
 use Hgabka\UserBundle\Form\ResetRequestType;
 use Hgabka\UserBundle\Reset\DeferredResetRequests;
 use Hgabka\UserBundle\Reset\PasswordResetter;
 use Hgabka\UserBundle\Security\PasswordManager;
+use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Exception\LogicException;
+use Symfony\Component\Form\Exception\OutOfBoundsException;
+use Symfony\Component\Form\Exception\RuntimeException;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -27,6 +33,13 @@ class ResettingController extends AbstractController
     ) {
     }
 
+    /**
+     * @throws LogicException
+     * @throws OutOfBoundsException
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     * @throws NotFoundHttpException
+     */
     public function request(Request $request): Response
     {
         $this->checkEnabled();
@@ -48,6 +61,16 @@ class ResettingController extends AbstractController
         ]);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws \LogicException
+     * @throws LogicException
+     * @throws OutOfBoundsException
+     * @throws RuntimeException
+     * @throws DateMalformedStringException
+     * @throws NotFoundHttpException
+     * @throws \RuntimeException
+     */
     public function reset(Request $request, string $token): Response
     {
         $this->checkEnabled();
@@ -79,6 +102,9 @@ class ResettingController extends AbstractController
         return $this->page('@HgabkaUser/Security/reset.html.twig', ['form' => $form, 'login_route' => $this->loginRoute, 'policy' => $this->passwordManager->getPolicy()], $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
+    /**
+     * @throws NotFoundHttpException
+     */
     private function checkEnabled(): void
     {
         if (!$this->enabled || !$this->resetter->isSupported()) {
@@ -88,6 +114,8 @@ class ResettingController extends AbstractController
 
     /**
      * @param array<string, mixed> $parameters
+     *
+     * @throws InvalidArgumentException
      */
     private function page(string $template, array $parameters, int $status = Response::HTTP_OK): Response
     {

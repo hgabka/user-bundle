@@ -52,6 +52,62 @@ A controller az `AbstractLoginController`-ből származhat (`admin_login`, `admi
 
 Régi, SHA1 jelszavak átállásához a `Security\Sha1PasswordHasher` használható a `password_hashers` `migrate_from` listájában.
 
+## Egy vagy több nyelv
+
+A bundle oldalai (belépés, jelszócsere, elfelejtett jelszó, profil, 2FA) mindkét esetben működnek; a különbség a `security.yaml`-ban és a fordításoknál van.
+
+### Egy nyelv
+
+Az útvonalakban nincs nyelvi előtag, az alapbeállítás elég:
+
+```yaml
+# config/packages/security.yaml
+security:
+    firewalls:
+        admin:
+            pattern: ^/admin
+    access_control:
+        - { route: admin_login, role: PUBLIC_ACCESS }
+        - { route: hg_user_resetting_request, role: PUBLIC_ACCESS }
+        - { route: hg_user_resetting_reset, role: PUBLIC_ACCESS }
+        - { route: hg_user_2fa_login, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }      # csak 2FA-val
+        - { route: hg_user_2fa_check, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }      # csak 2FA-val
+        - { path: ^/admin, role: ROLE_ADMIN }                                       # a projekt saját szabálya
+```
+
+Ha a felület nyelve nem magyar, angol vagy német, a `translations/messages.<nyelv>.yaml` (`hg_user` kulcsok) és `validators.<nyelv>.yaml` fájlt a projekt adja.
+
+### Több nyelv
+
+Az alapértelmezett nyelv címe előtag nélküli (`/admin/…`), a többié előtagos (`/en/admin/…`) – i18n routing bundle `prefix_except_default` stratégiával vagy Symfony lokalizált útvonalakkal. Ami ehhez kell:
+
+1. **A tűzfal mintája** az előtagos és az előtag nélküli címet is fedje le:
+
+```yaml
+security:
+    firewalls:
+        admin:
+            pattern: ^(/[^/]+)?/admin
+```
+
+2. **Az `access_control` útvonalnév szerint** illesszen (`route:`, ahogy fent): egy szabály minden nyelvre jó, előtaggal, anélkül és lefordított címmel is. Útvonal-mintával (`path:`) könnyű egy nyelvet kihagyni, és akkor a belépő oldal **önmagára irányít át, végtelen ciklusban**: a `^/admin/bejelentkezes$` és `^/([^/]*)/admin/login$` pár például nem fedi le a `/cz/admin/bejelentkezes` címet. A projekt saját, `path:` szerinti védő szabálya is legyen előtagtűrő (`^(/[^/]+)?/admin`), és a `route:` szabályok álljanak előtte.
+
+3. **A `firewalls` beállításaiban útvonalnév** legyen, ne cím (`login_path`, `check_path`, `logout.path`, `default_target_path`, `two_factor.auth_form_path`, `two_factor.check_path`).
+
+4. **Az útvonalak**: az i18n routing bundle mellett a fenti egyszerű import elég. Nélküle a nyelvi előtagokat az import adja:
+
+```yaml
+hgabka_user_two_factor:
+    resource: '@HgabkaUserBundle/config/routes/two_factor.php'
+    prefix: { hu: '', en: '/en' }
+```
+
+(Ugyanígy a `password_change.php`, `resetting.php`, `profile.php` és `two_factor_frontend.php`, valamint a projekt `admin_login` / `admin_logout` útvonala.)
+
+5. **Fordítás:** a bundle magyar, angol és német szöveget ad. Más nyelven a Symfony a `framework.translator.fallbacks` nyelvére esik vissza (alapból a `default_locale`). Ha az sem hu/en/de, nyers kulcsok látszanak: állíts be pl. `fallbacks: [en]`-t, vagy add hozzá a `translations/messages.<nyelv>.yaml` és `validators.<nyelv>.yaml` fájlt. A kód hibaüzeneteit a `scheb/2fa-bundle` fordítja, sok nyelven.
+
+6. Ha a projekt külön listában tartja a támogatott nyelveket (pl. `requiredlocales`), az új nyelvet **oda is** fel kell venni, nem elég a router beállítása.
+
 ## Parancsok
 
 | Parancs | Leírás |
@@ -60,6 +116,7 @@ Régi, SHA1 jelszavak átállásához a `Security\Sha1PasswordHasher` használha
 | `hgabka:backend-user:promote` / `demote` | szerep hozzáadása / elvétele (`--super`) |
 | `hgabka:backend-user:change-password` | jelszócsere |
 | `hgabka:backend-user:activate` / `deactivate` | engedélyezés, letiltás |
+| `hgabka:backend-user:disable-2fa` | a kétlépcsős azonosítás törlése (csak telepített `scheb/2fa-bundle` mellett) |
 
 Kódból a `Model\UserManagerInterface` használható.
 
@@ -110,7 +167,14 @@ hgabka_user:
         requests_per_hour: 10       # egy IP címről
 ```
 
-A `security.yaml`-ban a `/resetting` legyen publikus: `- { path: ^/resetting, role: PUBLIC_ACCESS }`.
+A `security.yaml`-ban a visszaállítás oldalai legyenek publikusak (útvonalnév szerint, így nyelvi előtaggal is):
+
+```yaml
+security:
+    access_control:
+        - { route: hg_user_resetting_request, role: PUBLIC_ACCESS }
+        - { route: hg_user_resetting_reset, role: PUBLIC_ACCESS }
+```
 
 **Jelszó-szabályok:** a felhasználó által választott jelszóra vonatkoznak (csere, visszaállítás); az oldalak magyarázó szövege és a hibaüzenetek ezekből állnak össze. Az ékezetes betűk is számítanak. Saját űrlapon a `Security\PasswordPolicy` szolgáltatás használható.
 
@@ -148,6 +212,182 @@ hgabka_user:
 - A zárolás kivételének `messageData`-jában `%locked%` van: ebből tudja a saját belépőoldal vagy AJAX-kezelő, hogy a kész szöveg a zárolásról szól.
 - Csak a jelszavas belépés számít. A zárolás és a feloldás a `hgabka/logger-bundle` akció-naplójába kerül.
 - Aki ismeri valaki felhasználónevét, szándékos rossz jelszavakkal zárolhatja; ha ez nem elfogadható, `max_attempts: 0` mellett a Symfony `login_throttling` beállítása (felhasználónév + IP) használható.
+
+## Kétlépcsős azonosítás (2FA)
+
+Hitelesítő alkalmazással (TOTP: Google Authenticator, Microsoft Authenticator stb.) és egyszer használható tartalék kódokkal, a `scheb/2fa-bundle`-re építve. **Alapból ki van kapcsolva**, az adminon és a frontenden is, és a kettő külön állítható.
+
+### Beállítások
+
+```yaml
+# config/packages/hgabka_user.yaml (az alapértékek)
+hgabka_user:
+    two_factor:
+        enabled: false      # admin
+        required: false     # true: belépés után semmi nem érhető el, amíg a felhasználó be nem állítja
+        issuer: ~           # az alkalmazásban megjelenő név; üresen a gépnév
+        backup_codes: 10    # 1–20
+        frontend:           # az oldal felhasználói, az admintól függetlenül
+            enabled: false
+            required: false
+            firewall: main
+            issuer: ~       # a frontend neve az alkalmazásban; üresen az admin issuer-e
+            setup_route: hg_user_frontend_two_factor
+            home_route: ~   # üresen: /
+```
+
+Az admin tűzfala és kezdőlapja a `hgabka_user.admin.firewall` és `admin.home_route` értéke.
+
+| `enabled` | `required` | Mi történik |
+|---|---|---|
+| `false` | – | Nincs 2FA: a belépés nem kér kódot (attól sem, aki korábban beállította; a titka megmarad), a menüpont nem látszik, az oldal 404. |
+| `true` | `false` | A felhasználó a profil legördülő „Kétlépcsős azonosítás” pontjában kapcsolhatja be és törölheti. Amíg nincs beállítva, jelszóval belép; utána a belépés kódot is kér. |
+| `true` | `true` | Aki még nem állította be, a belépés után a beállító oldalra kerül, és addig semmi mást nem ér el (AJAX kérésre 403). Törölheti (pl. telefoncserénél), de azonnal újra be kell állítania. |
+
+- A funkció azokra a felhasználókra hat, akiknek az entity-je megvalósítja a `TwoFactorUserInterface`-t; a `required` is.
+- Ideiglenes jelszónál először a jelszót kell lecserélni, a 2FA beállítása utána jön.
+- A felhasználót megszemélyesítő (`switch_user`) adminisztrátort a kényszerítés nem érinti.
+- Az „utolsó belépés” a kód megadása után rögzül.
+
+### Mi látszik a hitelesítő alkalmazásban
+
+Két sor: a **kibocsátó** (adminon `two_factor.issuer`, üresen a gépnév; a frontenden `two_factor.frontend.issuer`, üresen az adminé. Ha ugyanaz az ember mindkét helyen beállítja, érdemes eltérőt adni, hogy az alkalmazásban megkülönböztethető legyen) és a **fióknév**, ami alapból a felhasználónév. A fióknév az entity-ben írható át:
+
+```php
+class User extends AbstractAdminUser implements TwoFactorUserInterface
+{
+    use TwoFactorTrait;
+
+    public function getTotpAuthenticationUsername(): ?string
+    {
+        return $this->getEmail();
+    }
+}
+```
+
+A kettőspontot a bundle kiveszi (az alkalmazások elválasztónak olvassák). A már beolvasott bejegyzések neve az alkalmazásban nem változik meg.
+
+### Bekapcsolás az adminon
+
+1. A függőségek (a bundle-nek nem kötelezőek, 2FA nélkül nem kellenek):
+
+```bash
+composer require scheb/2fa-bundle scheb/2fa-totp scheb/2fa-backup-code endroid/qr-code
+```
+
+A Flex recept létrehozza a `config/packages/scheb_2fa.yaml` és `config/routes/scheb_2fa.yaml` fájlt: **mindkettő törölhető**, a bundle beállítja, ami kell. A `bundles.php` sor (`Scheb\TwoFactorBundle\SchebTwoFactorBundle`) maradjon.
+
+2. Entity, majd migráció (`doctrine:migrations:diff`: `totp_secret`, `backup_codes`):
+
+```php
+use Hgabka\UserBundle\Entity\TwoFactorTrait;
+use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
+
+class User extends AbstractAdminUser implements TwoFactorUserInterface
+{
+    use TwoFactorTrait;
+}
+```
+
+3. Útvonalak:
+
+```yaml
+# config/routes.yaml
+hgabka_user_two_factor:
+    resource: '@HgabkaUserBundle/config/routes/two_factor.php'   # /admin/two-factor, /admin/2fa, /admin/2fa_check
+```
+
+4. Tűzfal és hozzáférés:
+
+```yaml
+# config/packages/security.yaml
+security:
+    firewalls:
+        admin:
+            two_factor:
+                auth_form_path: hg_user_2fa_login
+                check_path: hg_user_2fa_check
+                default_target_path: sonata_admin_dashboard
+                enable_csrf: true
+    access_control:
+        # a többi szabály ELÉ (az első találat érvényes)
+        - { route: hg_user_2fa_login, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        - { route: hg_user_2fa_check, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+```
+
+5. `hgabka_user.two_factor.enabled: true`, majd `cache:clear`.
+
+Ha az `enabled` be van kapcsolva, de hiányzik a `scheb/2fa-bundle`, vagy a tűzfalnak nincs `two_factor` kulcsa, a konténer fordítása hibát ad (nem marad észrevétlenül kikapcsolva).
+
+### Frontend
+
+A frontend `User`-nek nem kell az `AbstractUser`-t örökölnie, elég a `TwoFactorUserInterface` + `TwoFactorTrait` (és a migráció). A függőségek ugyanazok.
+
+```yaml
+# config/routes.yaml
+hgabka_user_frontend_two_factor:
+    resource: '@HgabkaUserBundle/config/routes/two_factor_frontend.php'   # /two-factor, /2fa, /2fa_check
+
+# config/packages/security.yaml
+security:
+    firewalls:
+        main:
+            logout: { path: app_logout }    # kötelező: a 2FA oldalakon kilépés link van
+            two_factor:
+                auth_form_path: hg_user_frontend_2fa_login
+                check_path: hg_user_frontend_2fa_check
+                enable_csrf: true
+    access_control:
+        - { route: hg_user_frontend_2fa_login, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        - { route: hg_user_frontend_2fa_check, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+
+# config/packages/hgabka_user.yaml
+hgabka_user:
+    two_factor:
+        frontend:
+            enabled: true
+            home_route: app_home
+```
+
+- A menüpontot (linket) a projekt teszi ki:
+
+```twig
+{% set route = hg_user_two_factor_route('frontend') %}
+{% if route %}<a href="{{ path(route) }}">{{ 'hg_user.two_factor.title'|trans }}</a>{% endif %}
+```
+
+- Az oldalak kerete egy egyszerű, önálló HTML; felülírható: `templates/bundles/HgabkaUserBundle/Frontend/layout.html.twig` (`hg_user_content` blokk). A sikerüzenet a `success` flash.
+- A frontenden a kényszerítés a `main` tűzfal minden oldalára vonatkozik, a beállító oldal és a kilépés kivételével.
+- `remember_me` mellett a süti csak a kód megadása után jön létre; a beállító oldal teljes (nem sütiből visszaállított) belépést kér.
+
+### Több nyelv
+
+A 2FA egy és több nyelvvel is működik; a beállítandókat az [Egy vagy több nyelv](#egy-vagy-több-nyelv) fejezet írja le.
+
+### Elveszett telefon
+
+- A kód helyett tartalék kód is megadható (szóközök, kötőjel és kis/nagybetű nem számít). Mindegyik egyszer használható; csak a hash-ük tárolódik, ezért utólag nem kérdezhetők le, csak újak készíthetők (a régiek megszűnnek).
+- Adminisztrátor a felhasználó-admin listájának „2FA törlése” gombjával törölheti más felhasználó 2FA-ját (szerkesztési jog kell hozzá; a sajátját mindenki a saját oldalán, jelszóval törli).
+- Parancsból: `hgabka:backend-user:disable-2fa <felhasználónév>` (csak az admin felhasználóira).
+- Kódból: `TwoFactor\TwoFactorManager::disable($user, true)` – frontend felhasználóra is.
+
+Törlés után a felhasználó jelszóval lép be; kikényszerítés mellett rögtön újra beállítja. A jelszó-visszaállítás a 2FA-t **nem** törli.
+
+### Biztonság
+
+- Törléshez és új tartalék kódokhoz a jelenlegi jelszó is kell, ahogy a menüből indított beállításhoz is. A kényszerített beállítás (`required: true`) nem kéri újra: az rögtön a belépés után jön.
+- Egy fiókra 5 perc alatt legfeljebb 5 kód próbálható (a `cache.app` tárolja); sikeres belépés nullázza. Ez a jelszavas fiókzárolástól független.
+- Egy elfogadott kód újra nem használható. Az órák eltérésére 15 másodperc a ráhagyás.
+- A beállító oldal és a tartalék kódok `no-store` fejléccel mennek; a titok a listákban nem jelenik meg.
+- A TOTP titok **nyílt szövegként** van az adatbázisban.
+- A be- és kikapcsolás, az új tartalék kódok és az admin általi törlés a `logger-bundle` akció-naplójába kerül.
+
+### Testreszabás
+
+- Sablonok (`templates/bundles/HgabkaUserBundle/…`): `Security/two_factor_code.html.twig` (kód bekérése), `Security/two_factor_required.html.twig` (kényszerített beállítás), `Security/_two_factor.html.twig` (az oldal tartalma), `Admin/two_factor.html.twig`, `Frontend/layout.html.twig`, `Frontend/two_factor.html.twig`.
+- Események: `TwoFactorEnabledEvent`, `TwoFactorDisabledEvent` (`byAdministrator`), `BackupCodesGeneratedEvent`.
+- A bundle a `scheb_two_factor` konfigba beállítja: `totp` (sablon, `leeway: 15`), `backup_codes`, `code_reuse_cache: cache.app`, `two_factor_condition`. Amit a projekt a saját `scheb_two_factor.yaml`-jában megad, az erősebb; saját `two_factor_condition` esetén az `enabled: false` kapcsoló a belépéskor nem érvényesül, hacsak a saját feltétel nem hívja a `TwoFactor\TwoFactorCondition`-t.
+- A `hgabka_user` területein kívüli tűzfalak `scheb` beállításaiba a bundle nem szól bele.
 
 ## Profil
 
@@ -237,6 +477,14 @@ composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
+
+## 8.3.5
+
+- Új: kétlépcsős azonosítás az adminon és (külön beállítva) a frontenden, kikényszeríthetően; alapból kikapcsolva (lásd fent).
+- Saját `user_block` sablonnál nincs teendő: a `_user_menu_profile.html.twig` a 2FA menüpontot is tartalmazza.
+- 2FA nélkül az átálláshoz nincs teendő: nem kell sem migráció, sem új függőség.
+- `readonly` lett a `PasswordResetter`, a `LoginLockStore`, a `UserManipulator` és a `Sha1PasswordHasher`: saját leszármazottjuk is csak `readonly` lehet.
+- Hiányzó `@throws` jelölések pótolva.
 
 ## 8.3.4
 

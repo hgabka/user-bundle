@@ -2,15 +2,22 @@
 
 namespace Hgabka\UserBundle\Admin;
 
+use DateMalformedStringException;
 use DateTimeImmutable;
 use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Entity\LastLoginUserInterface;
 use Hgabka\UserBundle\Entity\LoginLockUserInterface;
 use Hgabka\UserBundle\Entity\PasswordLifecycleUserInterface;
+use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
 use Hgabka\UserBundle\Lock\LoginLock;
 use Hgabka\UserBundle\Model\UserManagerInterface;
 use Hgabka\UserBundle\Security\PasswordManager;
+use Hgabka\UserBundle\TwoFactor\TwoFactorArea;
+use Hgabka\UserBundle\TwoFactor\TwoFactorAreas;
+use InvalidArgumentException;
+use LogicException;
 use Override;
+use Random\RandomException;
 use Sonata\AdminBundle\Admin\AbstractAdmin;
 use Sonata\AdminBundle\Datagrid\DatagridInterface;
 use Sonata\AdminBundle\Datagrid\DatagridMapper;
@@ -22,6 +29,8 @@ use Sonata\DoctrineORMAdminBundle\Datagrid\ProxyQueryInterface as DoctrineProxyQ
 use Sonata\DoctrineORMAdminBundle\Filter\BooleanFilter;
 use Sonata\DoctrineORMAdminBundle\Filter\StringFilter;
 use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\Exception\OutOfBoundsException;
+use Symfony\Component\Form\Exception\RuntimeException;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -30,6 +39,8 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Routing\Exception\InvalidParameterException;
+use Symfony\Component\Routing\Exception\MissingMandatoryParametersException;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Validator\Constraints\Count;
@@ -55,6 +66,8 @@ class UserAdmin extends AbstractAdmin
 
     private LoginLock $loginLock;
 
+    private TwoFactorAreas $twoFactorAreas;
+
     private ?UrlGeneratorInterface $urlGenerator = null;
 
     /** what was typed as the temporary password of the form being saved */
@@ -74,6 +87,9 @@ class UserAdmin extends AbstractAdmin
         $this->loginLock = $loginLock;
     }
 
+    /**
+     * @throws DateMalformedStringException
+     */
     public function getLockedUntil(AbstractUser $user): ?DateTimeImmutable
     {
         return $this->loginLock->lockedUntil($user);
@@ -82,6 +98,21 @@ class UserAdmin extends AbstractAdmin
     public function canToggle(AbstractUser $user): bool
     {
         return $this->hasAccess('edit', $user) && $this->guard->canToggle($user);
+    }
+
+    #[Required]
+    public function setTwoFactorAreas(TwoFactorAreas $areas): void
+    {
+        $this->twoFactorAreas = $areas;
+    }
+
+    /**
+     * Whether the current user may take the second factor of the other one away; one's own is removed on one's own
+     * page, with the password.
+     */
+    public function canResetTwoFactor(AbstractUser $user): bool
+    {
+        return $user instanceof TwoFactorUserInterface && $user->isTwoFactorEnabled() && !$this->guard->isSelf($user) && $this->hasAccess('edit', $user);
     }
 
     #[Required]
@@ -101,6 +132,8 @@ class UserAdmin extends AbstractAdmin
 
     /**
      * The label of a role: a translation, or the role itself.
+     *
+     * @throws InvalidArgumentException
      */
     public function getRoleLabel(string $role): string
     {
@@ -145,6 +178,7 @@ class UserAdmin extends AbstractAdmin
         $collection->clearExcept(['list', 'create', 'edit', 'delete']);
         $collection->add('unlock', $this->getRouterIdParameter() . '/unlock', [], ['_method' => 'POST']);
         $collection->add('generatePassword', 'generate-password', [], ['_method' => 'GET']);
+        $collection->add('resetTwoFactor', $this->getRouterIdParameter() . '/reset-two-factor', [], ['_method' => 'POST']);
         $collection->add('toggle', $this->getRouterIdParameter() . '/toggle', [], ['_method' => 'POST']);
     }
 
@@ -164,6 +198,9 @@ class UserAdmin extends AbstractAdmin
         }
     }
 
+    /**
+     * @throws LogicException
+     */
     #[Override]
     protected function configureListFields(ListMapper $list): void
     {
@@ -184,9 +221,15 @@ class UserAdmin extends AbstractAdmin
         if (is_a($class, LoginLockUserInterface::class, true)) {
             $list->add('failedLogins', null, ['label' => 'hg_user.admin.field.locked', 'sortable' => false, 'template' => '@HgabkaUser/Admin/list_locked.html.twig']);
         }
+        if (is_a($class, TwoFactorUserInterface::class, true) && $this->twoFactorAreas->get(TwoFactorArea::ADMIN)?->enabled) {
+            $list->add('totpSecret', null, ['label' => 'hg_user.two_factor.column', 'sortable' => false, 'template' => '@HgabkaUser/Admin/list_two_factor.html.twig']);
+        }
         $list->add(ListMapper::NAME_ACTIONS, null, ['label' => 'hg_user.admin.field.actions', 'actions' => ['edit' => [], 'delete' => []]]);
     }
 
+    /**
+     * @throws LogicException
+     */
     #[Override]
     protected function configureDatagridFilters(DatagridMapper $filter): void
     {
@@ -199,6 +242,11 @@ class UserAdmin extends AbstractAdmin
         $filter->add('enabled', BooleanFilter::class, ['label' => 'hg_user.admin.field.enabled']);
     }
 
+    /**
+     * @throws LogicException
+     * @throws \Symfony\Component\Form\Exception\InvalidArgumentException
+     * @throws RandomException
+     */
     #[Override]
     protected function configureFormFields(FormMapper $form): void
     {
@@ -269,12 +317,20 @@ class UserAdmin extends AbstractAdmin
         });
     }
 
+    /**
+     * @throws LogicException
+     * @throws DateMalformedStringException
+     */
     #[Override]
     protected function prePersist(object $object): void
     {
         $this->applyPassword($object);
     }
 
+    /**
+     * @throws LogicException
+     * @throws DateMalformedStringException
+     */
     #[Override]
     protected function preUpdate(object $object): void
     {
@@ -283,6 +339,10 @@ class UserAdmin extends AbstractAdmin
 
     /**
      * Instead of the password field on one's own account: where the own password is changed.
+     *
+     * @throws InvalidParameterException
+     * @throws MissingMandatoryParametersException
+     * @throws InvalidArgumentException
      */
     protected function ownPasswordHint(): ?string
     {
@@ -306,6 +366,9 @@ class UserAdmin extends AbstractAdmin
     }
 
     /**
+     * @throws InvalidArgumentException
+     * @throws RandomException
+     *
      * @return array<string, mixed>
      */
     protected function temporaryPasswordOptions(bool $new): array
@@ -334,6 +397,11 @@ class UserAdmin extends AbstractAdmin
         return $options;
     }
 
+    /**
+     * @throws OutOfBoundsException
+     * @throws RuntimeException
+     * @throws InvalidArgumentException
+     */
     protected function validateUser(FormInterface $form, bool $self, bool $wasLastSuperAdmin): void
     {
         /** @var AbstractUser $user */
@@ -367,6 +435,10 @@ class UserAdmin extends AbstractAdmin
         $this->temporaryPassword = $password;
     }
 
+    /**
+     * @throws LogicException
+     * @throws DateMalformedStringException
+     */
     private function applyPassword(AbstractUser $user): void
     {
         $password = $this->temporaryPassword;
@@ -385,6 +457,8 @@ class UserAdmin extends AbstractAdmin
 
     /**
      * @param array<string, int|string> $parameters
+     *
+     * @throws InvalidArgumentException
      */
     private function trans(string $key, array $parameters = []): string
     {

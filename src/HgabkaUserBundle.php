@@ -8,6 +8,7 @@ use Hgabka\UserBundle\Admin\UserAdminGuard;
 use Hgabka\UserBundle\Admin\UserAdminSecurityHandler;
 use Hgabka\UserBundle\Controller\PasswordChangeController;
 use Hgabka\UserBundle\Controller\ResettingController;
+use Hgabka\UserBundle\DependencyInjection\CheckTwoFactorFirewallsPass;
 use Hgabka\UserBundle\Email\UserPasswordResetEmailTemplateType;
 use Hgabka\UserBundle\EventListener\AuditLogListener;
 use Hgabka\UserBundle\EventListener\LastLoginListener;
@@ -21,8 +22,17 @@ use Hgabka\UserBundle\Reset\ResetNotifierInterface;
 use Hgabka\UserBundle\Security\PasswordManager;
 use Hgabka\UserBundle\Security\PasswordPolicy;
 use Hgabka\UserBundle\Twig\ProfileMenuExtension;
+use Hgabka\UserBundle\Twig\TwoFactorExtension;
+use Hgabka\UserBundle\TwoFactor\TwoFactorArea;
+use Hgabka\UserBundle\TwoFactor\TwoFactorAreas;
+use Hgabka\UserBundle\TwoFactor\TwoFactorCondition;
+use Hgabka\UserBundle\TwoFactor\TwoFactorManager;
+use InvalidArgumentException;
+use LogicException;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
+use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
@@ -32,6 +42,9 @@ class HgabkaUserBundle extends AbstractBundle
 {
     public const string DEFAULT_USER_CLASS = 'App\Entity\User';
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
@@ -49,6 +62,28 @@ class HgabkaUserBundle extends AbstractBundle
                         ->scalarNode('login_route')->defaultValue('admin_login')->end()
                         ->scalarNode('logout_route')->defaultValue('admin_logout')->end()
                         ->scalarNode('home_route')->defaultValue('sonata_admin_dashboard')->end()
+                    ->end()
+                ->end()
+                ->arrayNode('two_factor')
+                    ->addDefaultsIfNotSet()
+                    ->info('Second factor with an authenticator app; needs scheb/2fa-bundle. The keys here are those of the admin')
+                    ->children()
+                        ->booleanNode('enabled')->defaultFalse()->end()
+                        ->booleanNode('required')->defaultFalse()->info('true: without it nothing is reachable after the login')->end()
+                        ->scalarNode('issuer')->defaultNull()->info('The name shown in the app; empty: the host name')->end()
+                        ->integerNode('backup_codes')->min(1)->max(20)->defaultValue(10)->end()
+                        ->arrayNode('frontend')
+                            ->addDefaultsIfNotSet()
+                            ->info('The same for the users of the site, set apart from the admin')
+                            ->children()
+                                ->booleanNode('enabled')->defaultFalse()->end()
+                                ->booleanNode('required')->defaultFalse()->end()
+                                ->scalarNode('firewall')->defaultValue('main')->end()
+                                ->scalarNode('issuer')->defaultNull()->info('Empty: that of the admin')->end()
+                                ->scalarNode('setup_route')->defaultValue('hg_user_frontend_two_factor')->end()
+                                ->scalarNode('home_route')->defaultNull()->info('Empty: the root of the site')->end()
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode('user_admin')
@@ -132,6 +167,11 @@ class HgabkaUserBundle extends AbstractBundle
 
     /**
      * @param array<string, mixed> $config
+     *
+     * @throws LogicException
+     * @throws \Symfony\Component\DependencyInjection\Exception\InvalidArgumentException
+     * @throws ParameterNotFoundException
+     * @throws ServiceNotFoundException
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
@@ -170,6 +210,8 @@ class HgabkaUserBundle extends AbstractBundle
 
         $bundles = $builder->hasParameter('kernel.bundles') ? (array) $builder->getParameter('kernel.bundles') : [];
 
+        $this->loadTwoFactor($config, $container, $builder, isset($bundles['SchebTwoFactorBundle']));
+
         // without the password reset there is no e-mail to offer in the template admin
         if (isset($bundles['HgabkaEmailBundle']) && $config['reset']['enabled']) {
             $services->set(UserPasswordResetEmailTemplateType::class)->autowire()->autoconfigure();
@@ -189,6 +231,10 @@ class HgabkaUserBundle extends AbstractBundle
             $services->set(ProfileMenuExtension::class)->autowire()->autoconfigure();
         }
 
+        if (isset($bundles['TwigBundle'])) {
+            $services->set(TwoFactorExtension::class)->autowire()->autoconfigure();
+        }
+
         if (isset($bundles['DoctrineBundle'])) {
             $services->set(LoginLockListener::class)->autowire()->autoconfigure();
             $services->set(LastLoginListener::class)->autowire()->autoconfigure();
@@ -199,9 +245,17 @@ class HgabkaUserBundle extends AbstractBundle
         }
     }
 
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+        $container->addCompilerPass(new CheckTwoFactorFirewallsPass());
+    }
+
     /**
      * The other bundles (ACL changesets, node tree) learn the user class from hgabka_utils:
      * it is enough to set it here. An explicit hgabka_utils.backend_user_class still wins.
+     *
+     * @throws ParameterNotFoundException
      */
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
@@ -213,6 +267,16 @@ class HgabkaUserBundle extends AbstractBundle
         $builder->prependExtensionConfig('hgabka_utils', ['backend_user_class' => $class]);
 
         $bundles = $builder->hasParameter('kernel.bundles') ? (array) $builder->getParameter('kernel.bundles') : [];
+        if (isset($bundles['SchebTwoFactorBundle'])) {
+            // prepended: what the project writes into scheb_two_factor wins
+            $builder->prependExtensionConfig('scheb_two_factor', [
+                'two_factor_condition' => TwoFactorCondition::class,
+                'totp' => ['enabled' => true, 'template' => '@HgabkaUser/Security/two_factor_code.html.twig', 'leeway' => 15],
+                'backup_codes' => ['enabled' => true],
+                'code_reuse_cache' => 'cache.app',
+            ]);
+        }
+
         if (isset($bundles['SonataAdminBundle'])) {
             // the user menu with the profile; prepended, so a user block of the project wins
             $builder->prependExtensionConfig('sonata_admin', ['templates' => ['user_block' => '@HgabkaUser/Admin/user_block.html.twig']]);
@@ -221,6 +285,44 @@ class HgabkaUserBundle extends AbstractBundle
 
     /**
      * @param array<string, mixed> $config
+     *
+     * @throws LogicException
+     */
+    private function loadTwoFactor(array $config, ContainerConfigurator $container, ContainerBuilder $builder, bool $installed): void
+    {
+        $twoFactor = $config['two_factor'];
+        $areas = [
+            [
+                'name' => TwoFactorArea::ADMIN,
+                'enabled' => $twoFactor['enabled'],
+                'required' => $twoFactor['required'],
+                'firewall' => $config['admin']['firewall'],
+                'setup_route' => 'hg_user_two_factor',
+                'home_route' => $config['admin']['home_route'],
+                'issuer' => $twoFactor['issuer'],
+            ],
+            ['name' => TwoFactorArea::FRONTEND, 'issuer' => $twoFactor['frontend']['issuer'] ?? $twoFactor['issuer']] + $twoFactor['frontend'],
+        ];
+        $enabled = array_values(array_filter($areas, static fn (array $area): bool => $area['enabled']));
+
+        if ([] !== $enabled && !$installed) {
+            throw new LogicException('hgabka_user.two_factor is enabled: install scheb/2fa-bundle, scheb/2fa-totp, scheb/2fa-backup-code and endroid/qr-code, and register the SchebTwoFactorBundle.');
+        }
+
+        $container->services()->set(TwoFactorAreas::class)->args([$areas]);
+        $builder->setParameter(CheckTwoFactorFirewallsPass::PARAMETER, array_column($enabled, 'firewall'));
+
+        if ($installed) {
+            $container->import('../config/two_factor.php');
+            $container->services()->get(TwoFactorManager::class)
+                ->arg('$backupCodeCount', $twoFactor['backup_codes']);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     *
+     * @throws \Symfony\Component\DependencyInjection\Exception\InvalidArgumentException
      */
     private function loadAdmin(array $config, ContainerConfigurator $container): void
     {

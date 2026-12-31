@@ -6,6 +6,8 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\Exception\AccessException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -31,6 +33,10 @@ class NewPasswordType extends AbstractType
         ]);
     }
 
+    /**
+     * @throws AccessException
+     * @throws UndefinedOptionsException
+     */
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(['current_password' => false]);

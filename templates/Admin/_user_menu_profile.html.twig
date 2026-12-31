@@ -1,7 +1,18 @@
-{# the item of the user menu; a project with a user block of its own includes this #}
-<li>
-    <a href="{{ path('hg_user_profile') }}">
-        <i class="fas fa-user-cog" aria-hidden="true"></i>&nbsp;
-        {{ 'hg_user.profile.title'|trans({}, 'messages') }}
-    </a>
-</li>
+{# the items of one's own account in the user menu; a project with a user block of its own includes this #}
+{% if hg_user_has_profile() %}
+    <li>
+        <a href="{{ path('hg_user_profile') }}">
+            <i class="fas fa-user-cog" aria-hidden="true"></i>&nbsp;
+            {{ 'hg_user.profile.title'|trans({}, 'messages') }}
+        </a>
+    </li>
+{% endif %}
+{% set two_factor_route = hg_user_two_factor_route() %}
+{% if two_factor_route %}
+    <li>
+        <a href="{{ path(two_factor_route) }}">
+            <i class="fas fa-shield-alt" aria-hidden="true"></i>&nbsp;
+            {{ 'hg_user.two_factor.title'|trans({}, 'messages') }}
+        </a>
+    </li>
+{% endif %}

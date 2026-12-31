@@ -4,6 +4,7 @@ namespace Hgabka\UserBundle\Email;
 
 use Hgabka\EmailBundle\Annotation\TemplateVar;
 use Hgabka\EmailBundle\Model\AbstractEmailTemplateType;
+use InvalidArgumentException;
 
 /**
  * The recipient is always the owner of the account: neither it nor copies can be set in the admin.
@@ -48,16 +49,25 @@ class UserPasswordResetEmailTemplateType extends AbstractEmailTemplateType
         return $this;
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function getDefaultSubject(): string
     {
         return $this->trans('hg_user.email.subject');
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function getDefaultTextContent(): string
     {
         return $this->trans('hg_user.email.intro') . "\n\n%%url%%\n\n" . $this->trans('hg_user.email.outro');
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function getDefaultHtmlContent(): string
     {
         return '<p>' . $this->trans('hg_user.email.intro') . '</p><p>%%link%%</p><p>' . $this->trans('hg_user.email.outro') . '</p>';

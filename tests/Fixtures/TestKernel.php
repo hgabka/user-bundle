@@ -5,6 +5,7 @@ namespace Hgabka\UserBundle\Tests\Fixtures;
 use Hgabka\UserBundle\HgabkaUserBundle;
 use Hgabka\UserBundle\Model\UserManager;
 use Hgabka\UserBundle\Reset\ResetNotifierInterface;
+use InvalidArgumentException;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -34,7 +35,7 @@ class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return sys_get_temp_dir() . '/hgabka-user-bundle/cache';
+        return sys_get_temp_dir() . '/hgabka-user-bundle/cache/' . static::class . '/' . $this->environment;
     }
 
     public function getLogDir(): string
@@ -42,6 +43,9 @@ class TestKernel extends Kernel
         return sys_get_temp_dir() . '/hgabka-user-bundle/log';
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function page(): Response
     {
         return new Response('page');

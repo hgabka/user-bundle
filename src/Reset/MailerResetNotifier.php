@@ -3,7 +3,9 @@
 namespace Hgabka\UserBundle\Reset;
 
 use Hgabka\UserBundle\Entity\AbstractUser;
+use InvalidArgumentException;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -19,6 +21,10 @@ readonly class MailerResetNotifier implements ResetNotifierInterface
     ) {
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws TransportExceptionInterface
+     */
     public function notify(AbstractUser $user, string $url, string $locale): void
     {
         $email = new TemplatedEmail()

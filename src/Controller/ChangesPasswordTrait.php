@@ -4,6 +4,9 @@ namespace Hgabka\UserBundle\Controller;
 
 use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Security\PasswordManager;
+use InvalidArgumentException;
+use RuntimeException;
+use Symfony\Component\Form\Exception\OutOfBoundsException;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -15,6 +18,10 @@ trait ChangesPasswordTrait
 {
     /**
      * A submitted and valid form of NewPasswordType with the current password.
+     *
+     * @throws InvalidArgumentException
+     * @throws OutOfBoundsException
+     * @throws RuntimeException
      *
      * @return bool false: the form got the errors
      */

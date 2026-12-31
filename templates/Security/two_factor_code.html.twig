@@ -1,0 +1,18 @@
+{# the code asked for at login, for the admin and the frontend alike #}
+{% extends hg_user_two_factor_layout(app.token.firewallName) %}
+
+{% block hg_user_content %}
+    <h4 class="login-box-msg" style="font-size: 18px; text-align: center;">{{ 'hg_user.two_factor.title'|trans({}, 'messages') }}</h4>
+    {% if authenticationError %}
+        <div class="alert alert-danger">{{ authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}</div>
+    {% endif %}
+    <form action="{{ checkPathUrl ?: path(checkPathRoute) }}" method="post">
+        <p><label for="_auth_code">{{ 'hg_user.two_factor.code_or_backup'|trans({}, 'messages') }}</label>
+        <input id="_auth_code" type="text" class="form-control" name="{{ authCodeParameterName }}" autocomplete="one-time-code" required autofocus></p>
+        {% if isCsrfProtectionEnabled %}
+            <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+        {% endif %}
+        <p><button type="submit" class="btn btn-primary btn-block btn-flat">{{ 'hg_user.two_factor.verify'|trans({}, 'messages') }}</button></p>
+    </form>
+    <p><a href="{{ logoutPath }}">{{ 'hg_user.password.logout'|trans({}, 'messages') }}</a></p>
+{% endblock %}

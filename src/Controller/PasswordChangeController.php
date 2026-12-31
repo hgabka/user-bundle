@@ -6,9 +6,13 @@ use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Entity\PasswordLifecycleUserInterface;
 use Hgabka\UserBundle\Form\NewPasswordType;
 use Hgabka\UserBundle\Security\PasswordManager;
+use InvalidArgumentException;
+use LogicException;
+use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PasswordChangeController extends AbstractController
@@ -23,6 +27,13 @@ class PasswordChangeController extends AbstractController
     ) {
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws LogicException
+     * @throws \Symfony\Component\Form\Exception\LogicException
+     * @throws AccessDeniedException
+     * @throws RuntimeException
+     */
     public function change(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');

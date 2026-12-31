@@ -56,7 +56,11 @@
         "sonata-project/admin-bundle": "^4.0",
         "sonata-project/doctrine-orm-admin-bundle": "^4.0",
         "symfony/browser-kit": "^7.3|^8.0",
-        "symfony/css-selector": "^7.3|^8.0"
+        "symfony/css-selector": "^7.3|^8.0",
+        "scheb/2fa-bundle": "^8.0",
+        "scheb/2fa-totp": "^8.0",
+        "scheb/2fa-backup-code": "^8.0",
+        "endroid/qr-code": "^6.0"
     },
     "autoload": {
         "psr-4": {
@@ -172,6 +176,7 @@
     ],
     "suggest": {
         "hgabka/email-bundle": "the reset e-mail becomes a template editable in the admin",
-        "hgabka/logger-bundle": "the password changes get into the action log"
+        "hgabka/logger-bundle": "the password changes get into the action log",
+        "scheb/2fa-bundle": "two-factor authentication, together with scheb/2fa-totp, scheb/2fa-backup-code and endroid/qr-code"
     }
 }

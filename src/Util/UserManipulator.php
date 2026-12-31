@@ -2,6 +2,7 @@
 
 namespace Hgabka\UserBundle\Util;
 
+use DateMalformedStringException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Exception\ORMException;
 use Hgabka\UserBundle\Entity\AbstractUser;
@@ -22,19 +23,13 @@ use RuntimeException;
  *
  * @final
  */
-class UserManipulator
+readonly class UserManipulator
 {
-    /**
-     * User manager.
-     */
-    private ?UserManager $userManager = null;
-
     /**
      * UserManipulator constructor.
      */
-    public function __construct(UserManager $userManager, private readonly PasswordManager $passwordManager)
+    public function __construct(private UserManager $userManager, private PasswordManager $passwordManager)
     {
-        $this->userManager = $userManager;
     }
 
     /**
@@ -44,6 +39,7 @@ class UserManipulator
      * @throws ORMException
      * @throws UniqueConstraintViolationException
      * @throws RuntimeException
+     * @throws DateMalformedStringException
      */
     public function create(string $username, string $password, string $email, bool $active, bool $superadmin, bool $temporary = false): UserInterface
     {
@@ -100,6 +96,8 @@ class UserManipulator
      * @throws ORMException
      * @throws UniqueConstraintViolationException
      * @throws RuntimeException
+     * @throws LogicException
+     * @throws DateMalformedStringException
      */
     public function changePassword(string $username, string $password, bool $temporary = false): void
     {

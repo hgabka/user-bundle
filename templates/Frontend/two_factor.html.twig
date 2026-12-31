@@ -1,0 +1,8 @@
+{% extends '@HgabkaUser/Frontend/layout.html.twig' %}
+
+{% block hg_user_content %}
+    <h1>{{ 'hg_user.two_factor.title'|trans({}, 'messages') }}</h1>
+    {% for message in app.flashes('success') %}<p>{{ message }}</p>{% endfor %}
+    {{ include('@HgabkaUser/Security/_two_factor.html.twig', {button: 'btn btn-primary'}) }}
+    <p><a href="{{ home_url }}">{{ 'hg_user.two_factor.back'|trans({}, 'messages') }}</a> · <a href="{{ logout_path(firewall) }}">{{ 'hg_user.password.logout'|trans({}, 'messages') }}</a></p>
+{% endblock %}

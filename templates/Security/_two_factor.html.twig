@@ -1,0 +1,39 @@
+{# the content of the page of one's own second factor; "button" is the class of the main button #}
+{% if required %}
+    <div class="alert alert-info">{{ (enabled ? 'hg_user.two_factor.required_info' : 'hg_user.two_factor.required')|trans({}, 'messages') }}</div>
+{% endif %}
+
+{% if not enabled %}
+    <p>{{ 'hg_user.two_factor.scan'|trans({}, 'messages') }}</p>
+    {# centred by itself: a stylesheet with block images ignores the alignment of the paragraph #}
+    <p><img src="{{ qr_code }}" width="220" height="220" alt="QR" style="display: block; margin: 0 auto;"></p>
+    <p>{{ 'hg_user.two_factor.manual'|trans({}, 'messages') }}<br><code>{{ secret }}</code></p>
+    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+        {{ form_widget(form) }}
+        <button type="submit" class="{{ button }}">{{ 'hg_user.two_factor.enable'|trans({}, 'messages') }}</button>
+    {{ form_end(form) }}
+{% else %}
+    {% if codes %}
+        <div class="alert alert-warning">{{ 'hg_user.two_factor.codes_once'|trans({}, 'messages') }}</div>
+        <pre class="hg-user-backup-codes">{{ codes|join("\n") }}</pre>
+        <p><a href="{{ home_url }}" class="{{ button }}">{{ 'hg_user.two_factor.codes_saved'|trans({}, 'messages') }}</a></p>
+    {% endif %}
+    <p><strong>{{ 'hg_user.two_factor.is_on'|trans({}, 'messages') }}</strong></p>
+    <p>{{ 'hg_user.two_factor.remaining'|trans({'%count%': remaining}, 'messages') }}</p>
+
+    <hr>
+    <h4>{{ 'hg_user.two_factor.new_codes'|trans({}, 'messages') }}</h4>
+    <p>{{ 'hg_user.two_factor.new_codes_info'|trans({}, 'messages') }}</p>
+    {{ form_start(codes_form, {attr: {novalidate: 'novalidate'}}) }}
+        {{ form_widget(codes_form) }}
+        <button type="submit" class="{{ button }}">{{ 'hg_user.two_factor.new_codes'|trans({}, 'messages') }}</button>
+    {{ form_end(codes_form) }}
+
+    <hr>
+    <h4>{{ 'hg_user.two_factor.disable'|trans({}, 'messages') }}</h4>
+    <p>{{ (required ? 'hg_user.two_factor.disable_required_info' : 'hg_user.two_factor.disable_info')|trans({}, 'messages') }}</p>
+    {{ form_start(disable_form, {attr: {novalidate: 'novalidate'}}) }}
+        {{ form_widget(disable_form) }}
+        <button type="submit" class="btn btn-danger">{{ 'hg_user.two_factor.disable'|trans({}, 'messages') }}</button>
+    {{ form_end(disable_form) }}
+{% endif %}

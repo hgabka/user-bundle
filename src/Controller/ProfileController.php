@@ -7,11 +7,16 @@ use Hgabka\UserBundle\Form\NewPasswordType;
 use Hgabka\UserBundle\Form\ProfileType;
 use Hgabka\UserBundle\Model\UserManagerInterface;
 use Hgabka\UserBundle\Security\PasswordManager;
+use InvalidArgumentException;
+use LogicException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Exception\OutOfBoundsException;
+use Symfony\Component\Form\Exception\RuntimeException;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -28,6 +33,15 @@ class ProfileController extends AbstractController
     ) {
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws LogicException
+     * @throws \Symfony\Component\Form\Exception\LogicException
+     * @throws AccessDeniedException
+     * @throws OutOfBoundsException
+     * @throws RuntimeException
+     * @throws \RuntimeException
+     */
     public function edit(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
@@ -62,6 +76,12 @@ class ProfileController extends AbstractController
         ], new Response(status: $failed ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws OutOfBoundsException
+     * @throws RuntimeException
+     * @throws \RuntimeException
+     */
     private function saveProfile(FormInterface $form, AbstractUser $user, bool $withName): bool
     {
         $email = (string) $form->get('email')->getData();
@@ -89,6 +109,10 @@ class ProfileController extends AbstractController
         return true;
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws LogicException
+     */
     private function done(string $message): Response
     {
         // translated here: the flash messages of Sonata are looked up in its own domain

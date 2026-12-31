@@ -1,0 +1,6 @@
+{# without Sonata in the tests #}
+{% extends '@HgabkaUser/layout.html.twig' %}
+
+{% block hg_user_content %}
+    {{ include('@HgabkaUser/Security/_two_factor.html.twig', {button: 'btn'}) }}
+{% endblock %}

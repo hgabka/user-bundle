@@ -2,8 +2,12 @@
 
 namespace Hgabka\UserBundle\Lock;
 
+use DateMalformedStringException;
+use Doctrine\DBAL\Exception;
+use Doctrine\ORM\Mapping\MappingException;
 use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Entity\LoginLockUserInterface;
+use InvalidArgumentException;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
@@ -29,6 +33,8 @@ readonly class LoginLockListener
      * Before the password is checked: a locked account does not tell whether it was the right one.
      *
      * @throws CustomUserMessageAccountStatusException
+     * @throws InvalidArgumentException
+     * @throws DateMalformedStringException
      */
     #[AsEventListener(priority: 128)]
     public function onCheckPassport(CheckPassportEvent $event): void
@@ -41,6 +47,11 @@ readonly class LoginLockListener
         }
     }
 
+    /**
+     * @throws DateMalformedStringException
+     * @throws Exception
+     * @throws MappingException
+     */
     #[AsEventListener]
     public function onLoginFailure(LoginFailureEvent $event): void
     {
@@ -56,6 +67,10 @@ readonly class LoginLockListener
         }
     }
 
+    /**
+     * @throws Exception
+     * @throws MappingException
+     */
     #[AsEventListener]
     public function onLoginSuccess(LoginSuccessEvent $event): void
     {

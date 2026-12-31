@@ -1,0 +1,13 @@
+{% extends '@SonataAdmin/CRUD/base_list_field.html.twig' %}
+{# the value of the field is the secret: it never gets onto the page #}
+{% block field %}
+    {% if object.twoFactorEnabled %}
+        <span class="label label-success">{{ 'hg_user.two_factor.active'|trans({}, 'messages') }}</span>
+        {% if admin.canResetTwoFactor(object) %}
+            <form method="post" action="{{ admin.generateObjectUrl('resetTwoFactor', object) }}" style="display:inline" onsubmit="return confirm(this.dataset.confirm)" data-confirm="{{ 'hg_user.two_factor.reset_confirm'|trans({}, 'messages') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('hg_user_reset_two_factor') }}">
+                <button type="submit" class="btn btn-xs btn-default"><i class="fas fa-mobile-alt" aria-hidden="true"></i> {{ 'hg_user.two_factor.reset'|trans({}, 'messages') }}</button>
+            </form>
+        {% endif %}
+    {% else %}-{% endif %}
+{% endblock %}

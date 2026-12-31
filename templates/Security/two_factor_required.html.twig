@@ -1,0 +1,8 @@
+{% extends '@HgabkaUser/layout.html.twig' %}
+
+{% block hg_user_content %}
+    {% if form|default(null) %}{% form_theme form '@HgabkaUser/form_theme.html.twig' %}{% endif %}
+    <h4 class="login-box-msg" style="font-size: 18px; text-align: center;">{{ 'hg_user.two_factor.title'|trans({}, 'messages') }}</h4>
+    {{ include('@HgabkaUser/Security/_two_factor.html.twig', {button: 'btn btn-primary btn-block btn-flat'}) }}
+    <p><a href="{{ logout_path(firewall) }}">{{ 'hg_user.password.logout'|trans({}, 'messages') }}</a></p>
+{% endblock %}

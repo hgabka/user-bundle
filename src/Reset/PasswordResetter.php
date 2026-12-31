@@ -2,6 +2,7 @@
 
 namespace Hgabka\UserBundle\Reset;
 
+use DateMalformedStringException;
 use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Entity\PasswordResetUserInterface;
 use Hgabka\UserBundle\Event\PasswordResetRequestedEvent;
@@ -9,12 +10,16 @@ use Hgabka\UserBundle\Model\UserManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
+use Random\RandomException;
+use Symfony\Component\Routing\Exception\InvalidParameterException;
+use Symfony\Component\Routing\Exception\MissingMandatoryParametersException;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The forgotten password: a random, one-time, expiring token of which only the hash is stored.
  */
-class PasswordResetter
+readonly class PasswordResetter
 {
     public const string ROUTE = 'hg_user_resetting_reset';
 
@@ -44,6 +49,12 @@ class PasswordResetter
         return is_a($this->userManager->getClass(), PasswordResetUserInterface::class, true);
     }
 
+    /**
+     * @throws RandomException
+     * @throws InvalidParameterException
+     * @throws MissingMandatoryParametersException
+     * @throws RouteNotFoundException
+     */
     public function request(string $usernameOrEmail, string $locale): void
     {
         $user = $this->userManager->findUserByUsernameOrEmail($usernameOrEmail);
@@ -73,6 +84,9 @@ class PasswordResetter
         $this->eventDispatcher->dispatch(new PasswordResetRequestedEvent($user));
     }
 
+    /**
+     * @throws DateMalformedStringException
+     */
     public function findUser(string $token): ?AbstractUser
     {
         $user = $this->userManager->findUserByConfirmationToken($this->hash($token));
@@ -93,6 +107,10 @@ class PasswordResetter
     /**
      * The host comes from the configuration: the Host header of the request is written by the visitor,
      * who could make the e-mail of someone else point to their own server.
+     *
+     * @throws InvalidParameterException
+     * @throws MissingMandatoryParametersException
+     * @throws RouteNotFoundException
      */
     private function url(string $token): ?string
     {

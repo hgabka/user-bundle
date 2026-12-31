@@ -3,19 +3,25 @@
 namespace Hgabka\UserBundle\Lock;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\MappingException;
 use Hgabka\UserBundle\Entity\LoginLockUserInterface;
 
 /**
  * The counter is written with a plain UPDATE on purpose: a flush would run the listeners of the entity (timestamps,
  * audit log) on every wrong password, and would write whatever else is changed.
  */
-class LoginLockStore
+readonly class LoginLockStore
 {
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {
     }
 
+    /**
+     * @throws Exception
+     * @throws MappingException
+     */
     public function save(LoginLockUserInterface $user, int $failedLogins, ?DateTimeImmutable $lastFailedLogin): void
     {
         $user->setFailedLogins($failedLogins)->setLastFailedLogin($lastFailedLogin);

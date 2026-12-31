@@ -2,6 +2,7 @@
 
 namespace Hgabka\UserBundle\Security;
 
+use DateMalformedStringException;
 use Hgabka\UserBundle\Entity\AbstractUser;
 use Hgabka\UserBundle\Entity\LoginLockUserInterface;
 use Hgabka\UserBundle\Entity\PasswordLifecycleUserInterface;
@@ -10,6 +11,8 @@ use Hgabka\UserBundle\Model\UserManagerInterface;
 use LogicException;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Random\RandomException;
+use RuntimeException;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\PasswordHasher\LegacyPasswordHasherInterface;
 
@@ -40,6 +43,9 @@ readonly class PasswordManager
         return $this->policy;
     }
 
+    /**
+     * @throws RandomException
+     */
     public function generate(): string
     {
         $alphabets = array_map(mb_str_split(...), self::ALPHABETS);
@@ -61,6 +67,9 @@ readonly class PasswordManager
         return implode('', $characters);
     }
 
+    /**
+     * @throws RuntimeException
+     */
     public function isCurrentPassword(AbstractUser $user, string $plainPassword): bool
     {
         $hash = (string) $user->getPassword();
@@ -76,6 +85,8 @@ readonly class PasswordManager
     }
 
     /**
+     * @throws RuntimeException
+     *
      * @return list<string> the translation keys of the problems with a password the user has chosen
      */
     public function validate(AbstractUser $user, string $plainPassword): array
@@ -107,6 +118,7 @@ readonly class PasswordManager
      * A password given by someone else: it has to be changed at the first login, and it expires.
      *
      * @throws LogicException
+     * @throws DateMalformedStringException
      */
     public function setTemporary(AbstractUser $user, string $plainPassword): void
     {

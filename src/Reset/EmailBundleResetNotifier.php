@@ -2,6 +2,7 @@
 
 namespace Hgabka\UserBundle\Reset;
 
+use Exception;
 use Hgabka\EmailBundle\Helper\MessageSender;
 use Hgabka\UserBundle\Email\UserPasswordResetEmailTemplateType;
 use Hgabka\UserBundle\Entity\AbstractUser;
@@ -15,6 +16,9 @@ readonly class EmailBundleResetNotifier implements ResetNotifierInterface
     {
     }
 
+    /**
+     * @throws Exception
+     */
     public function notify(AbstractUser $user, string $url, string $locale): void
     {
         $this->messageSender->sendTemplateMail(
