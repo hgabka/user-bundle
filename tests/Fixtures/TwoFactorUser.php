@@ -2,8 +2,8 @@
 
 namespace Hgabka\UserBundle\Tests\Fixtures;
 
-use Hgabka\UserBundle\Entity\TwoFactorTrait;
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
+use Hgabka\UserBundle\TwoFactor\TwoFactorTrait;
+use Hgabka\UserBundle\TwoFactor\TwoFactorUserInterface;
 
 class TwoFactorUser extends LifecycleUser implements TwoFactorUserInterface
 {

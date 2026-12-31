@@ -2,7 +2,7 @@
 
 namespace Hgabka\UserBundle\Event;
 
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
+use Hgabka\UserBundle\TwoFactor\TwoFactorUserInterface;
 
 readonly class BackupCodesGeneratedEvent
 {

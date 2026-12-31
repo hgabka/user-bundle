@@ -1,6 +1,6 @@
 <?php
 
-namespace Hgabka\UserBundle\Entity;
+namespace Hgabka\UserBundle\TwoFactor;
 
 use Scheb\TwoFactorBundle\Model\BackupCodeInterface;
 use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;

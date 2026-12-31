@@ -4,7 +4,6 @@ namespace Hgabka\UserBundle\TwoFactor;
 
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
 use Hgabka\UserBundle\Event\BackupCodesGeneratedEvent;
 use Hgabka\UserBundle\Event\TwoFactorDisabledEvent;
 use Hgabka\UserBundle\Event\TwoFactorEnabledEvent;

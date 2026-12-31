@@ -2,9 +2,9 @@
 
 namespace Hgabka\UserBundle\Twig;
 
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
 use Hgabka\UserBundle\TwoFactor\TwoFactorArea;
 use Hgabka\UserBundle\TwoFactor\TwoFactorAreas;
+use Hgabka\UserBundle\TwoFactor\TwoFactorUserInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Twig\Attribute\AsTwigFunction;

@@ -2,9 +2,9 @@
 
 namespace Hgabka\UserBundle\Command;
 
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
 use Hgabka\UserBundle\Model\UserManagerInterface;
 use Hgabka\UserBundle\TwoFactor\TwoFactorManager;
+use Hgabka\UserBundle\TwoFactor\TwoFactorUserInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\InvalidArgumentException;

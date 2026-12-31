@@ -3,8 +3,8 @@
 namespace Hgabka\UserBundle\EventListener;
 
 use Hgabka\UserBundle\Entity\PasswordLifecycleUserInterface;
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
 use Hgabka\UserBundle\TwoFactor\TwoFactorAreas;
+use Hgabka\UserBundle\TwoFactor\TwoFactorUserInterface;
 use InvalidArgumentException;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\SecurityBundle\Security;

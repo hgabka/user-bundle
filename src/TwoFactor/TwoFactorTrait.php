@@ -1,10 +1,9 @@
 <?php
 
-namespace Hgabka\UserBundle\Entity;
+namespace Hgabka\UserBundle\TwoFactor;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Hgabka\UserBundle\TwoFactor\BackupCode;
 use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
 use Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface;
 use SensitiveParameter;

@@ -280,8 +280,8 @@ A Flex recept létrehozza a `config/packages/scheb_2fa.yaml` és `config/routes/
 2. Entity, majd migráció (`doctrine:migrations:diff`: `totp_secret`, `backup_codes`):
 
 ```php
-use Hgabka\UserBundle\Entity\TwoFactorTrait;
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
+use Hgabka\UserBundle\TwoFactor\TwoFactorTrait;
+use Hgabka\UserBundle\TwoFactor\TwoFactorUserInterface;
 
 class User extends AbstractAdminUser implements TwoFactorUserInterface
 {
@@ -477,6 +477,10 @@ composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
+
+## 8.3.6
+
+- Javítás: a 8.3.5 `scheb/2fa-bundle` nélkül végzetes hibát adott (a Doctrine betöltötte az `Entity` mappa 2FA interfészét). A `TwoFactorUserInterface` és a `TwoFactorTrait` névtere `Hgabka\UserBundle\TwoFactor`. A 8.3.5 nem használandó.
 
 ## 8.3.5
 

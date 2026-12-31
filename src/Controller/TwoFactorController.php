@@ -2,12 +2,12 @@
 
 namespace Hgabka\UserBundle\Controller;
 
-use Hgabka\UserBundle\Entity\TwoFactorUserInterface;
 use Hgabka\UserBundle\Form\CurrentPasswordType;
 use Hgabka\UserBundle\Form\TwoFactorEnableType;
 use Hgabka\UserBundle\TwoFactor\TwoFactorArea;
 use Hgabka\UserBundle\TwoFactor\TwoFactorAreas;
 use Hgabka\UserBundle\TwoFactor\TwoFactorManager;
+use Hgabka\UserBundle\TwoFactor\TwoFactorUserInterface;
 use InvalidArgumentException;
 use LogicException;
 use Random\RandomException;
